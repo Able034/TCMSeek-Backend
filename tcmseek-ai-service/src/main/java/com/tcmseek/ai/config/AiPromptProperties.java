@@ -11,7 +11,7 @@ public class AiPromptProperties {
 
     private String noToolResultMessage = "知识图谱未查询到相关数据。";
 
-    private String replyTruncatedMessage = "回答已压缩，完整明细请通过 CSV 下载。";
+    private String replyTruncatedMessage = "回答已压缩。";
 
     public String getSystemPrompt() {
         return systemPrompt;

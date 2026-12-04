@@ -27,14 +27,14 @@ public class ToolResultCompressor {
     }
 
     public List<ToolCallResult> forAnswer(List<ToolCallResult> toolResults) {
+        return selectForAnswer(toolResults).stream().map(this::compress).toList();
+    }
+
+    List<ToolCallResult> selectForAnswer(List<ToolCallResult> toolResults) {
         if (CollectionUtils.isEmpty(toolResults)) {
             return List.of();
         }
-        List<ToolCallResult> compressed = new ArrayList<>();
-        for (ToolCallResult toolResult : toolResults) {
-            compressed.add(compress(toolResult));
-        }
-        List<ToolCallResult> resultsWithData = compressed.stream()
+        List<ToolCallResult> resultsWithData = toolResults.stream()
                 .filter(this::hasData)
                 .toList();
         if (!resultsWithData.isEmpty()) {
@@ -46,7 +46,7 @@ public class ToolResultCompressor {
             }
             return resultsWithData;
         }
-        return compressed;
+        return toolResults;
     }
 
     public Integer firstTotal(List<ToolCallResult> toolResults) {

@@ -20,6 +20,8 @@ public class ConversationMessageDto {
 
     private String csvExportId;
 
+    private AiGraphData graph;
+
     private String requestId;
 
     private Integer latencyMs;
@@ -96,6 +98,14 @@ public class ConversationMessageDto {
 
     public void setCsvExportId(String csvExportId) {
         this.csvExportId = csvExportId;
+    }
+
+    public AiGraphData getGraph() {
+        return graph;
+    }
+
+    public void setGraph(AiGraphData graph) {
+        this.graph = graph;
     }
 
     public String getRequestId() {

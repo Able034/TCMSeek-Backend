@@ -127,7 +127,7 @@ tcmseek:
       context-ttl: ${AI_REDIS_CONTEXT_TTL:2h}
       export-ttl: ${AI_REDIS_EXPORT_TTL:30m}
     no-tool-result-message: 知识图谱未查询到相关数据。
-    reply-truncated-message: 回答已压缩，完整明细请通过 CSV 下载。
+    reply-truncated-message: 回答已压缩。
     summary-prompt-template: >
       用户问题：
       {question}
@@ -135,16 +135,12 @@ tcmseek:
       知识图谱工具查询结果 JSON：
       {toolResultJson}
 
-      CSV下载地址：
-      {csvDownloadUrl}
-
-      请只根据工具结果回答。正文不要输出 CSV 原始 URL，前端会单独展示下载按钮。
+      请只根据工具结果回答。
       如果工具结果 queryType 为 disease_prescriptions_no_direct_relation，或 evidenceType 为 semantic_disease_anchor_no_direct_prescription，
       必须明确说明图谱未找到该疾病与方剂的直接治疗关系，不要把语义相关方剂表述为“可以治疗”。
       不要向用户展示函数名、工具名、接口名或括号中的内部实现名称，例如 findMedicalCasePrescriptions。
       输出格式固定为：1）一句核心结论；2）3 个以内要点；3）最多 {answerItemLimit} 行的精简 Markdown 表格。
       表格列数控制在 3 列以内，列名要短；长 ID 可以放在第一列，但不要额外解释每一行。
-      如果 total 大于 items 数量，只说“完整明细可点击下载完整结果”，不要写下载地址。
       不要在正文中罗列超过 {answerItemLimit} 个实体；不要重复表格中已经出现的长 ID。
     system-prompt: >
       你是 TCMSeek 的中医药知识图谱问答助手。回答要专业、简洁、可验证。
@@ -154,4 +150,4 @@ tcmseek:
       应优先使用中药-化合物-靶标组合查询工具，不要先查中药化合物再逐个调用单化合物靶标查询。
       回答正文面向普通用户，不要出现函数名、工具名、接口名或括号中的内部实现名称，例如 findMedicalCasePrescriptions。
       不要编造图谱中没有返回的数据；如果工具没有结果，请明确说明未查询到。
-      当工具结果很多时，只总结核心结论并展示少量代表性结果，完整明细以接口返回的 csvDownloadUrl 和前端下载按钮为准。
+      当工具结果很多时，只总结核心结论并展示少量代表性结果。

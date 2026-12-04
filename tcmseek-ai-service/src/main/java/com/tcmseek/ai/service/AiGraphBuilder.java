@@ -8,6 +8,7 @@ import org.springframework.util.CollectionUtils;
 import org.springframework.util.StringUtils;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -32,7 +33,7 @@ public class AiGraphBuilder {
     }
 
     private AiGraphData buildFromTool(ToolCallResult call) {
-        if (call == null || call.getResult() == null) {
+        if (call == null || call.getResult() == null || call.getArguments() == null) {
             return null;
         }
         String queryType = call.getResult().getQueryType();
@@ -44,6 +45,9 @@ public class AiGraphBuilder {
         }
         if ("herb_compounds".equals(queryType)) {
             return buildOneToManyGraph(call, "herbName", "herb", "compound", "compound", "contains");
+        }
+        if ("herb_compound_targets".equals(queryType) || "herb_compound_targets_semantic".equals(queryType)) {
+            return buildHerbCompoundTargetGraph(call.getResult());
         }
         if ("prescription_herbs".equals(queryType)) {
             return buildOneToManyGraph(call, "prescriptionName", "prescription", "herb", "herb", "contains");
@@ -73,6 +77,54 @@ public class AiGraphBuilder {
             return buildOneToManyGraph(call, "caseId", "medicalcase", "prescription", "prescription", "uses");
         }
         return null;
+    }
+
+    private AiGraphData buildHerbCompoundTargetGraph(GraphToolResult result) {
+        if (CollectionUtils.isEmpty(result.getItems())) {
+            return null;
+        }
+
+        Map<String, AiGraphData.GraphNode> nodes = new LinkedHashMap<>();
+        Set<List<String>> paths = new LinkedHashSet<>();
+        Map<List<String>, AiGraphData.GraphEdge> edges = new LinkedHashMap<>();
+        for (Map<String, Object> row : result.getItems()) {
+            if (row == null) {
+                continue;
+            }
+            String herb = asString(row.get("herb"));
+            String compound = asString(row.get("compound"));
+            String target = asString(row.get("target"));
+            if (!StringUtils.hasText(herb) || !StringUtils.hasText(compound) || !StringUtils.hasText(target)) {
+                continue;
+            }
+
+            String herbId = addPathNode(nodes, "herb", herb, herb);
+            String compoundId = addPathNode(nodes, "compound", asString(row.get("inchikey")), compound);
+            String targetId = addPathNode(nodes, "target", asString(row.get("targetId")), target);
+            paths.add(List.of(herbId, compoundId, targetId));
+            edges.putIfAbsent(List.of(herbId, compoundId), new AiGraphData.GraphEdge(herbId, compoundId, "contains"));
+            edges.putIfAbsent(List.of(compoundId, targetId), new AiGraphData.GraphEdge(compoundId, targetId, "targets"));
+            if (paths.size() >= DISPLAY_LIMIT) {
+                break;
+            }
+        }
+        if (paths.isEmpty()) {
+            return null;
+        }
+
+        AiGraphData graph = baseGraph(result, "target", "target");
+        graph.setMainName(nodes.values().iterator().next().getLabel());
+        graph.setMainType("herb");
+        graph.setDisplayedTargets(paths.size());
+        graph.getNodes().addAll(nodes.values());
+        graph.getEdges().addAll(edges.values());
+        return graph;
+    }
+
+    private String addPathNode(Map<String, AiGraphData.GraphNode> nodes, String type, String key, String label) {
+        String id = type + ":" + (StringUtils.hasText(key) ? key : label);
+        nodes.putIfAbsent(id, new AiGraphData.GraphNode(id, label, type));
+        return id;
     }
 
     private AiGraphData buildCommonTargetGraph(ToolCallResult call) {

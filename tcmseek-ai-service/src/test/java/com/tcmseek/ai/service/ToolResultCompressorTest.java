@@ -13,6 +13,18 @@ import static org.assertj.core.api.Assertions.assertThat;
 class ToolResultCompressorTest {
 
     @Test
+    void keepsAllSelectedRowsForExportWhileLimitingAnswerPreview() {
+        AiToolProperties properties = new AiToolProperties();
+        properties.setAnswerItemLimit(1);
+        ToolResultCompressor compressor = new ToolResultCompressor(properties);
+        ToolCallResult toolResult = new ToolCallResult("findPrescriptionHerbs", Map.of(),
+                GraphToolResult.of("prescription_herbs", List.of(Map.of("herb", "人参"), Map.of("herb", "白术"))));
+
+        assertThat(compressor.selectForAnswer(List.of(toolResult)).get(0).getResult().getItems()).hasSize(2);
+        assertThat(compressor.forAnswer(List.of(toolResult)).get(0).getResult().getItems()).hasSize(1);
+    }
+
+    @Test
     void dropsEmptyResultsWhenAnyResultHasData() {
         ToolResultCompressor compressor = new ToolResultCompressor(new AiToolProperties());
         ToolCallResult empty = new ToolCallResult(

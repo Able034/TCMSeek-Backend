@@ -135,7 +135,8 @@ public class AgentOrchestrator {
                 return false;
             }
             String queryType = toolResult.getResult().getQueryType();
-            if (StringUtils.hasText(queryType) && queryType.endsWith("_no_direct_relation")) {
+            if ("herb_compound_targets".equals(queryType)
+                    || (StringUtils.hasText(queryType) && queryType.endsWith("_no_direct_relation"))) {
                 return true;
             }
             return toolResult.getResult().getItems() != null

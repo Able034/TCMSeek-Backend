@@ -40,6 +40,12 @@ public class AiConversationService {
         String owner = owner(userId);
         ensureVisible(owner, conversationId);
         List<ConversationMessageDto> messages = conversationRepository.findMessages(owner, conversationId, limit);
+        for (ConversationMessageDto message : messages) {
+            if ("assistant".equals(message.getRole()) && "deepseek".equals(message.getProvider())) {
+                String visible = ModelReplyFilter.clean(message.getContent());
+                message.setContent(StringUtils.hasText(visible) ? visible : ModelReplyFilter.NO_ANSWER);
+            }
+        }
         return new ConversationMessagesResponse(conversationId, messages);
     }
 

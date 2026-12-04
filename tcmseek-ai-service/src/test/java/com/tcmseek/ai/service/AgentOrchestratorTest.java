@@ -85,6 +85,23 @@ class AgentOrchestratorTest {
     }
 
     @Test
+    void reportsEmptyExactHerbTargetSearchWithoutCallingModel() {
+        ToolCallResult emptyTargetSearch = new ToolCallResult(
+                "findHerbCompoundTargets",
+                Map.of("herbName", "人参"),
+                GraphToolResult.of("herb_compound_targets", List.of()));
+        when(recorder.finish()).thenReturn(List.of(emptyTargetSearch));
+        when(fallbackService.tryExecute("人参有哪些靶点、", false)).thenReturn(true);
+
+        AgentOrchestrator.AgentRunResult result = orchestrator.run("人参有哪些靶点、", () -> {
+            throw new AssertionError("Unexpected model call after an empty exact Neo4j search");
+        });
+
+        assertThat(result.toolResults()).containsExactly(emptyTargetSearch);
+        assertThat(result.outcome()).isEqualTo(AgentOrchestrator.AgentOutcome.FALLBACK_TOOL);
+    }
+
+    @Test
     void returnsModelOnlyWhenFallbackIsNotApplicable() {
         when(recorder.finish())
                 .thenReturn(List.<ToolCallResult>of())

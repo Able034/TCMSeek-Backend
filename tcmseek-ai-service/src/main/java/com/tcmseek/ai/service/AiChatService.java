@@ -40,6 +40,8 @@ public class AiChatService {
 
     private static final Logger log = LoggerFactory.getLogger(AiChatService.class);
 
+    private static final String EXPORT_PROMPT = "下载操作由页面单独提供。回答正文不要承诺下载、提及下载按钮或输出下载链接。";
+
     private static final List<String> FALLBACK_FIELD_PRIORITY = List.of(
             "herb", "herbName", "prescription", "prescriptionName",
             "disease", "compound", "target", "formula",
@@ -144,24 +146,33 @@ public class AiChatService {
                 agentRun.outcome(), agentRun.actionsUsed(), agentRun.describeSteps());
 
         List<ToolCallResult> responseToolResults = toolResultCompressor.forAnswer(toolResults);
-        String exportUrl = buildCsvDownloadUrl(responseToolResults, requestContext);
+        String exportUrl = buildCsvDownloadUrl(toolResultCompressor.selectForAnswer(toolResults), requestContext);
         if (!responseToolResults.isEmpty()) {
             if (!hasAnyToolData(responseToolResults)) {
                 finishReason = "tool_no_result";
                 reply = noToolResultReply(responseToolResults);
             } else {
                 try {
-                    reply = summarizeToolResults(latestQuestion, responseToolResults, exportUrl);
-                    finishReason = "tool_summarized";
+                    reply = summarizeToolResults(latestQuestion, responseToolResults);
+                    if (StringUtils.hasText(reply)) {
+                        finishReason = "tool_summarized";
+                    } else {
+                        reply = fallbackToolReply(responseToolResults);
+                        finishReason = "tool_summary_fallback";
+                    }
                 } catch (RuntimeException ex) {
                     log.warn("ai summarize failed, fallback to deterministic tool summary requestId={} userId={} sessionId={} message={}",
                             requestContext.getRequestId(), requestContext.getUserId(), sessionId, ex.getMessage());
-                    reply = fallbackToolReply(responseToolResults, exportUrl);
+                    reply = fallbackToolReply(responseToolResults);
                     finishReason = "tool_summary_fallback";
                 }
             }
         }
-        reply = limitReplyLength(reply, exportUrl);
+        if (!StringUtils.hasText(reply)) {
+            reply = ModelReplyFilter.NO_ANSWER;
+            finishReason = "model_no_answer";
+        }
+        reply = limitReplyLength(reply);
         reply = sanitizeUserFacingReply(reply);
 
         AiChatResponse response = new AiChatResponse(reply, "deepseek", model);
@@ -265,7 +276,7 @@ public class AiChatService {
 
         List<ToolCallResult> responseToolResults = toolResultCompressor.forAnswer(toolResults);
         String exportUrl = runOptions.exposeToolPayload()
-                ? buildCsvDownloadUrl(responseToolResults, requestContext)
+                ? buildCsvDownloadUrl(toolResultCompressor.selectForAnswer(toolResults), requestContext)
                 : "";
         if (!responseToolResults.isEmpty()) {
             if (!hasAnyToolData(responseToolResults)) {
@@ -278,7 +289,6 @@ public class AiChatService {
                     reply = summarizeToolResultsStream(
                             latestQuestion,
                             responseToolResults,
-                            exportUrl,
                             runOptions,
                             delta -> {
                                 if (StringUtils.hasLength(delta)) {
@@ -287,7 +297,14 @@ public class AiChatService {
                                     sendDelta(sink, delta);
                                 }
                             });
-                    finishReason = "tool_summarized";
+                    if (StringUtils.hasText(reply)) {
+                        finishReason = "tool_summarized";
+                    } else {
+                        reply = runOptions.exposeToolPayload()
+                                ? fallbackToolReply(responseToolResults)
+                                : fallbackShowModelToolReply(responseToolResults);
+                        finishReason = "tool_summary_fallback";
+                    }
                 } catch (RuntimeException ex) {
                     if (streamedSummary.length() > 0) {
                         log.warn("ai summarize stream interrupted requestId={} userId={} sessionId={} emittedChars={} message={}",
@@ -299,14 +316,18 @@ public class AiChatService {
                         log.warn("ai summarize failed in stream request, fallback to deterministic tool summary requestId={} userId={} sessionId={} message={}",
                             requestContext.getRequestId(), requestContext.getUserId(), sessionId, ex.getMessage());
                         reply = runOptions.exposeToolPayload()
-                                ? fallbackToolReply(responseToolResults, exportUrl)
+                                ? fallbackToolReply(responseToolResults)
                                 : fallbackShowModelToolReply(responseToolResults);
                         finishReason = "tool_summary_fallback";
                     }
                 }
             }
         }
-        reply = limitReplyLength(reply, exportUrl, runOptions);
+        if (!StringUtils.hasText(reply)) {
+            reply = ModelReplyFilter.NO_ANSWER;
+            finishReason = "model_no_answer";
+        }
+        reply = limitReplyLength(reply, runOptions);
         reply = sanitizeUserFacingReply(reply);
         if (!streamedReply.get()) {
             sendDeltaChunked(sink, reply);
@@ -344,11 +365,9 @@ public class AiChatService {
         if (!StringUtils.hasText(reply)) {
             return reply;
         }
-        return reply
+        return ModelReplyFilter.removeExportNotice(reply)
                 .replaceAll("[（(]\\s*`?[a-z]+(?:[A-Z][A-Za-z0-9]*)+`?\\s*[)）]", "")
-                .replaceAll("`[a-z]+(?:[A-Z][A-Za-z0-9]*)+`", "知识图谱查询")
-                .replaceAll("(?i)CSV[:：]\\s*/(?:api/)?ai/exports/[a-zA-Z0-9_-]+", "完整明细可点击下载完整结果")
-                .replaceAll("/(?:api/)?ai/exports/[a-zA-Z0-9_-]+", "完整明细可点击下载完整结果");
+                .replaceAll("`[a-z]+(?:[A-Z][A-Za-z0-9]*)+`", "知识图谱查询");
     }
 
     private ChatRunOptions defaultRunOptions() {
@@ -358,14 +377,10 @@ public class AiChatService {
     private String callModel(String userPrompt) {
         return executeModelCall("chat", () -> chatClientBuilder.build()
                 .prompt()
-                .system(promptProperties.getSystemPrompt())
+                .system(systemPrompt(ChatRunOptions.defaults()))
                 .user(userPrompt)
                 .call()
                 .content());
-    }
-
-    private String callModelStream(String userPrompt, Consumer<String> onDelta) {
-        return callModelStream(userPrompt, promptProperties.getSystemPrompt(), onDelta);
     }
 
     private String callModelStream(String userPrompt, String systemPrompt, Consumer<String> onDelta) {
@@ -377,17 +392,17 @@ public class AiChatService {
                 .content(), onDelta);
     }
 
-    private String summarizeToolResults(String question, List<ToolCallResult> toolResults, String csvDownloadUrl) {
+    private String summarizeToolResults(String question, List<ToolCallResult> toolResults) {
         String json;
         try {
             json = objectMapper.writeValueAsString(toolResults);
         } catch (JsonProcessingException e) {
             json = String.valueOf(toolResults);
         }
-        String prompt = summaryPrompt(question, json, csvDownloadUrl);
+        String prompt = summaryPrompt(question, json, ChatRunOptions.defaults());
         return executeModelCall("summarize-tools", () -> chatClientBuilder.build()
                 .prompt()
-                .system(promptProperties.getSystemPrompt())
+                .system(systemPrompt(ChatRunOptions.defaults()))
                 .user(prompt)
                 .call()
                 .content());
@@ -395,7 +410,6 @@ public class AiChatService {
 
     private String summarizeToolResultsStream(String question,
                                               List<ToolCallResult> toolResults,
-                                              String csvDownloadUrl,
                                               ChatRunOptions options,
                                               Consumer<String> onDelta) {
         String json;
@@ -404,7 +418,7 @@ public class AiChatService {
         } catch (JsonProcessingException e) {
             json = String.valueOf(toolResults);
         }
-        String prompt = summaryPrompt(question, json, csvDownloadUrl, options);
+        String prompt = summaryPrompt(question, json, options);
         return executeModelStream("summarize-tools-stream", () -> chatClientBuilder.build()
                 .prompt()
                 .system(systemPrompt(options))
@@ -413,7 +427,7 @@ public class AiChatService {
                 .content(), onDelta);
     }
 
-    private String fallbackToolReply(List<ToolCallResult> toolResults, String csvDownloadUrl) {
+    private String fallbackToolReply(List<ToolCallResult> toolResults) {
         StringBuilder reply = new StringBuilder("知识图谱查询已完成，但摘要生成暂时不可用。\n\n");
         ToolCallResult visibleResult = firstResultWithData(toolResults);
         if (visibleResult == null || visibleResult.getResult() == null) {
@@ -434,9 +448,6 @@ public class AiChatService {
             reply.append("\n").append(i + 1).append(". ").append(formatFallbackItem(items.get(i)));
         }
 
-        if (StringUtils.hasText(csvDownloadUrl)) {
-            reply.append("\n\n完整明细可点击下载完整结果。");
-        }
         return reply.toString();
     }
 
@@ -630,7 +641,8 @@ public class AiChatService {
         String role = StringUtils.hasText(message.getRole())
                 ? message.getRole().toLowerCase(Locale.ROOT)
                 : "user";
-        return role + ": " + message.getContent();
+        String content = "assistant".equals(role) ? ModelReplyFilter.clean(message.getContent()) : message.getContent();
+        return role + ": " + content;
     }
 
     private String latestUserQuestion(AiChatRequest request) {
@@ -736,18 +748,20 @@ public class AiChatService {
 
     private String collectStreamContent(Flux<String> contentFlux, Consumer<String> onDelta) {
         StringBuilder content = new StringBuilder();
+        ModelReplyFilter filter = new ModelReplyFilter();
         Flux<String> flux = contentFlux == null ? Flux.empty() : contentFlux;
         Duration timeout = runtimeProperties.getRequestTimeout();
         if (timeout != null && !timeout.isZero() && !timeout.isNegative()) {
             flux = flux.timeout(timeout);
         }
         flux.doOnNext(delta -> {
-            if (StringUtils.hasLength(delta)) {
-                content.append(delta);
-                onDelta.accept(delta);
+            String visible = filter.append(delta);
+            if (StringUtils.hasLength(visible)) {
+                content.append(visible);
+                onDelta.accept(visible);
             }
         }).blockLast();
-        return content.toString();
+        return filter.answer(content.toString());
     }
 
     private String executeModelCall(String operation, Supplier<String> supplier) {
@@ -756,7 +770,7 @@ public class AiChatService {
         for (int attempt = 1; attempt <= attempts; attempt++) {
             long startedAt = System.currentTimeMillis();
             try {
-                String content = callWithTimeout(supplier);
+                String content = ModelReplyFilter.clean(callWithTimeout(supplier));
                 log.info("ai model call succeeded operation={} attempt={} costMs={}",
                         operation, attempt, System.currentTimeMillis() - startedAt);
                 return content;
@@ -816,17 +830,12 @@ public class AiChatService {
     }
 
     private String systemPrompt(ChatRunOptions options) {
-        if (options != null && StringUtils.hasText(options.systemPrompt())) {
-            return options.systemPrompt();
-        }
-        return promptProperties.getSystemPrompt();
+        String prompt = options != null && StringUtils.hasText(options.systemPrompt())
+                ? options.systemPrompt() : promptProperties.getSystemPrompt();
+        return StringUtils.hasText(prompt) ? prompt + "\n\n" + EXPORT_PROMPT : EXPORT_PROMPT;
     }
 
-    private String summaryPrompt(String question, String toolResultJson, String csvDownloadUrl) {
-        return summaryPrompt(question, toolResultJson, csvDownloadUrl, ChatRunOptions.defaults());
-    }
-
-    private String summaryPrompt(String question, String toolResultJson, String csvDownloadUrl, ChatRunOptions options) {
+    private String summaryPrompt(String question, String toolResultJson, ChatRunOptions options) {
         int answerItemLimit = toolResultCompressor.getAnswerItemLimit();
         String template = options != null && StringUtils.hasText(options.summaryPromptTemplate())
                 ? options.summaryPromptTemplate()
@@ -835,18 +844,17 @@ public class AiChatService {
             template = ""
                     + "用户问题：\n{question}\n\n"
                     + "知识图谱工具查询结果 JSON：\n{toolResultJson}\n\n"
-                    + "CSV下载地址：\n{csvDownloadUrl}\n\n"
-                    + "请只根据工具结果回答。正文不要输出 CSV 原始 URL，前端会单独展示下载按钮。"
+                    + "请只根据工具结果回答。"
                     + "输出格式固定为：1）一句核心结论；2）3 个以内要点；3）最多 {answerItemLimit} 行的精简 Markdown 表格。"
                     + "表格列数控制在 3 列以内，列名要短；长 ID 可以放在第一列，但不要额外解释每一行。"
-                    + "如果 total 大于 items 数量，只说“完整明细可点击下载完整结果”，不要写下载地址。"
                     + "不要在正文中罗列超过 {answerItemLimit} 个实体；不要重复表格中已经出现的长 ID。";
         }
         return template
                 .replace("{question}", question == null ? "" : question)
                 .replace("{toolResultJson}", toolResultJson == null ? "[]" : toolResultJson)
-                .replace("{csvDownloadUrl}", StringUtils.hasText(csvDownloadUrl) ? csvDownloadUrl : "无")
-                .replace("{answerItemLimit}", String.valueOf(answerItemLimit));
+                .replace("{csvDownloadUrl}", "由页面处理")
+                .replace("{answerItemLimit}", String.valueOf(answerItemLimit))
+                + "\n\n" + EXPORT_PROMPT;
     }
 
     private boolean hasAnyToolData(List<ToolCallResult> toolResults) {
@@ -860,9 +868,9 @@ public class AiChatService {
                         && !toolResult.getResult().getItems().isEmpty());
     }
 
-    private String limitReplyLength(String reply, String csvDownloadUrl, ChatRunOptions options) {
+    private String limitReplyLength(String reply, ChatRunOptions options) {
         if (options == null || options.exposeToolPayload()) {
-            return limitReplyLength(reply, csvDownloadUrl);
+            return limitReplyLength(reply);
         }
         if (!StringUtils.hasText(reply)) {
             return reply;
@@ -876,7 +884,7 @@ public class AiChatService {
         return reply.substring(0, end).trim() + suffix;
     }
 
-    private String limitReplyLength(String reply, String csvDownloadUrl) {
+    private String limitReplyLength(String reply) {
         if (!StringUtils.hasText(reply)) {
             return reply;
         }
@@ -885,12 +893,9 @@ public class AiChatService {
             return reply;
         }
         String message = StringUtils.hasText(promptProperties.getReplyTruncatedMessage())
-                ? promptProperties.getReplyTruncatedMessage()
+                ? ModelReplyFilter.removeExportNotice(promptProperties.getReplyTruncatedMessage()).replaceFirst("[，,]$", "。")
                 : "回答已压缩。";
         String suffix = "\n\n" + message;
-        if (StringUtils.hasText(csvDownloadUrl) && !message.contains("下载")) {
-            suffix += " 完整明细可点击下载完整结果。";
-        }
         int end = Math.max(0, Math.min(reply.length(), maxChars - suffix.length()));
         return reply.substring(0, end).trim() + suffix;
     }

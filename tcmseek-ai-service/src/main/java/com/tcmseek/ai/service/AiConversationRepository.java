@@ -1,7 +1,9 @@
 package com.tcmseek.ai.service;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.tcmseek.ai.dto.AiGraphData;
 import com.tcmseek.ai.dto.AiMemoryDto;
 import com.tcmseek.ai.dto.AiMessage;
 import com.tcmseek.ai.dto.ConversationSummaryState;
@@ -29,9 +31,13 @@ public class AiConversationRepository {
 
     private final ObjectMapper objectMapper;
 
-    public AiConversationRepository(JdbcTemplate jdbcTemplate, ObjectMapper objectMapper) {
+    private final AiGraphBuilder graphBuilder;
+
+    public AiConversationRepository(JdbcTemplate jdbcTemplate, ObjectMapper objectMapper,
+                                    AiGraphBuilder graphBuilder) {
         this.jdbcTemplate = jdbcTemplate;
         this.objectMapper = objectMapper;
+        this.graphBuilder = graphBuilder;
     }
 
     public List<AiMessage> findRecentMessages(String conversationId, int limit) {
@@ -316,12 +322,11 @@ public class AiConversationRepository {
         }
         int safeLimit = Math.max(1, Math.min(300, limit));
         return jdbcTemplate.query("""
-                        select id, role, content, provider, model, finish_reason,
-                               total_results, displayed_results, csv_export_id,
-                               request_id, latency_ms, created_at::text as created_at
+                        select recent.*, recent.created_at::text as created_at_text,
+                               tools.calls::text as tool_calls
                         from (
-                            select id, role, content, provider, model, finish_reason,
-                                   total_results, displayed_results, csv_export_id,
+                            select id, user_id, conversation_id, role, content, provider, model,
+                                   finish_reason, total_results, displayed_results, csv_export_id,
                                    request_id, latency_ms, created_at
                             from ai_message
                             where user_id = ?
@@ -329,7 +334,17 @@ public class AiConversationRepository {
                             order by created_at desc, id desc
                             limit ?
                         ) recent
-                        order by created_at asc, id asc
+                        left join lateral (
+                            select jsonb_agg(jsonb_build_object(
+                                'toolName', tool_name, 'arguments', arguments, 'result', result_preview
+                            ) order by created_at, id) as calls
+                            from ai_tool_call
+                            where message_id = recent.id
+                              and conversation_id = recent.conversation_id
+                              and user_id = recent.user_id
+                              and success
+                        ) tools on recent.role = 'assistant'
+                        order by recent.created_at asc, recent.id asc
                         """,
                 (rs, rowNum) -> {
                     ConversationMessageDto message = new ConversationMessageDto();
@@ -342,14 +357,27 @@ public class AiConversationRepository {
                     message.setTotalResults((Integer) rs.getObject("total_results"));
                     message.setDisplayedResults((Integer) rs.getObject("displayed_results"));
                     message.setCsvExportId(rs.getString("csv_export_id"));
+                    message.setGraph(graphFromToolCalls(rs.getString("tool_calls")));
                     message.setRequestId(rs.getString("request_id"));
                     message.setLatencyMs((Integer) rs.getObject("latency_ms"));
-                    message.setCreatedAt(rs.getString("created_at"));
+                    message.setCreatedAt(rs.getString("created_at_text"));
                     return message;
                 },
                 normalizeUserId(userId),
                 conversationId,
                 safeLimit);
+    }
+
+    private AiGraphData graphFromToolCalls(String toolCalls) {
+        if (toolCalls == null) {
+            return null;
+        }
+        try {
+            List<ToolCallResult> calls = objectMapper.readValue(toolCalls, new TypeReference<>() {});
+            return graphBuilder.build(calls);
+        } catch (JsonProcessingException ex) {
+            return null;
+        }
     }
 
     public boolean updateConversationTitle(String userId, String conversationId, String title) {

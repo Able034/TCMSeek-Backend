@@ -14,6 +14,10 @@ public class ToolFallbackService {
 
     private static final List<String> QUERY_WORDS = Arrays.asList("查询", "查看", "列出", "找出", "检索", "搜索");
 
+    private static final Pattern HERB_TARGET_QUESTION = Pattern.compile(
+            "^([^，,。！？?；;：:、]+?)(?:的(?:作用)?|有哪些|有什么|有何|作用于哪些|作用哪些|对应哪些|关联哪些)?"
+                    + "(?:靶点|靶标)(?:有哪些|有什么|有哪几个|是什么)?呢?[\\p{P}]*$");
+
     private final TcmGraphTools graphTools;
 
     public ToolFallbackService(TcmGraphTools graphTools) {
@@ -107,6 +111,16 @@ public class ToolFallbackService {
             }
         }
 
+        var targetQuestion = HERB_TARGET_QUESTION.matcher(normalized);
+        if (targetQuestion.matches()) {
+            String herbName = cleanEntityText(afterLastQueryWord(targetQuestion.group(1)));
+            if (!looksLikeQuestionOnlySubject(herbName) && !looksLikePrescription(herbName)
+                    && !containsAny(targetQuestion.group(1), Arrays.asList("化合物", "通路", "基因", "蛋白"))) {
+                graphTools.findHerbCompoundTargets(herbName);
+                return true;
+            }
+        }
+
         if ((normalized.contains("疾病") || normalized.contains("病"))
                 && (normalized.contains("相关中药") || normalized.contains("哪些中药")
                 || normalized.contains("中药有哪些") || normalized.contains("治疗中药")
@@ -141,6 +155,16 @@ public class ToolFallbackService {
                 }
                 return true;
             }
+        }
+
+        String formula = extractSingleBeforeAny(normalized, List.of("是什么中药做的", "由哪些中药组成"));
+        if (StringUtils.hasText(formula) && looksLikePrescription(formula)) {
+            if (containsAny(normalized, List.of("治", "主治", "功效", "作用"))) {
+                graphTools.findPrescriptionClinicalUse(formula);
+            } else {
+                graphTools.findPrescriptionHerbs(formula);
+            }
+            return true;
         }
 
         if (containsAny(normalized, Arrays.asList("组成", "配伍", "有哪些药", "有哪些中药", "含哪些药", "包括哪些药", "由什么组成"))) {

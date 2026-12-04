@@ -47,6 +47,29 @@ class ToolFallbackServiceTest {
     }
 
     @Test
+    void routesHerbTargetQuestionWithoutMentioningCompounds() {
+        assertThat(service.tryExecute("人参的靶点有什么", false)).isTrue();
+
+        verify(graphTools).findHerbCompoundTargets("人参");
+        verifyNoMoreInteractions(graphTools);
+    }
+
+    @Test
+    void routesHerbTargetQuestionEndingWithEnumerationComma() {
+        assertThat(service.tryExecute("人参有哪些靶点、", false)).isTrue();
+
+        verify(graphTools).findHerbCompoundTargets("人参");
+        verifyNoMoreInteractions(graphTools);
+    }
+
+    @Test
+    void leavesTargetDefinitionQuestionForTheModel() {
+        assertThat(service.tryExecute("靶点是什么", false)).isFalse();
+
+        verifyNoInteractions(graphTools);
+    }
+
+    @Test
     void routesCommonTargetQuestionWithMultipleHerbs() {
         assertThat(service.tryExecute("人参、黄芪和甘草共同靶点有哪些？")).isTrue();
 
@@ -75,6 +98,14 @@ class ToolFallbackServiceTest {
         assertThat(service.tryExecute("六味地黄丸主治什么")).isTrue();
 
         verify(graphTools).findPrescriptionClinicalUse("六味地黄丸");
+        verifyNoMoreInteractions(graphTools);
+    }
+
+    @Test
+    void routesPrescriptionCompositionAndTreatmentTogether() {
+        assertThat(service.tryExecute("四君子汤是什么中药做的，能治疗什么", false)).isTrue();
+
+        verify(graphTools).findPrescriptionClinicalUse("四君子汤");
         verifyNoMoreInteractions(graphTools);
     }
 
