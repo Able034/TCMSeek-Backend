@@ -20,6 +20,7 @@ public class Neo4jTypeMapper {
         put("wm_symptom", "WmSymptom");
         put("phenotype", "Phenotype");
         put("pathway", "Pathway");
+        put("medical_case", "MedicalCase");
     }});
 
     private static final Map<String, List<String>> DEFAULT_RELATION_MAP = createDefaultRelationMap();
@@ -35,19 +36,29 @@ public class Neo4jTypeMapper {
         put("symptom", "tcm_symptom_id");
         put("syndrome", "tcm_syndrome_id");
         put("wm_symptom", "wm_symptom_id");
+        put("phenotype", "phenotype_id");
+        put("pathway", "pathway_id");
+        put("medical_case", "med_case_id");
     }});
 
-    // 目标节点标签映射 (用于WHERE条件)
-    private static final Map<String, String> TARGET_LABEL_MAP = Collections.unmodifiableMap(new HashMap<String, String>() {{
-        put("herb", "Herb");
-        put("prescription", "Prescription");
-        put("compound", "Compound");
-        put("gene", "Target");
-        put("disease", "Disease");
-        put("symptom", "Symptom");
-        put("syndrome", "Syndrome");
-        put("wm_symptom", "WmSymptom");
-    }});
+    private static final Map<String, List<String>> NAME_PROPERTIES = createNameProperties();
+
+    private static Map<String, List<String>> createNameProperties() {
+        Map<String, List<String>> properties = new HashMap<>();
+        properties.put("herb", Arrays.asList("herb_name_zh", "name_zh", "name_en", "pinyin_name"));
+        properties.put("prescription", Arrays.asList("name_zh", "name_en", "pinyin_name"));
+        properties.put("compound", Arrays.asList("compound_name", "name_zh", "name_en", "molecular_formula", "name"));
+        properties.put("gene", Arrays.asList("symbol", "description"));
+        properties.put("disease", Arrays.asList("disease_name", "name_zh", "name_en"));
+        properties.put("symptom", Arrays.asList("symptom_name_zh", "symptom_pinyin"));
+        properties.put("syndrome", Arrays.asList("syndrome_name_zh", "syndrome_english", "syndrome_pinyin"));
+        properties.put("wm_symptom", Arrays.asList("symptom_name", "wm_symptom_name", "name"));
+        properties.put("phenotype", Arrays.asList("phenotype_name", "name"));
+        properties.put("pathway", Arrays.asList("name", "pathway_name"));
+        properties.put("medical_case", Arrays.asList("case_name", "title", "name"));
+        properties.replaceAll((type, names) -> Collections.unmodifiableList(names));
+        return Collections.unmodifiableMap(properties);
+    }
 
     public String getCenterLabel(String centerType) {
         String label = CENTER_TYPE_MAP.get(centerType);
@@ -68,7 +79,7 @@ public class Neo4jTypeMapper {
     public List<String> getTargetLabels(List<String> relationTypes) {
         return relationTypes.stream()
                 .map(type -> {
-                    String label = TARGET_LABEL_MAP.get(type);
+                    String label = CENTER_TYPE_MAP.get(type);
                     if (label == null) {
                         throw new IllegalArgumentException("无效的关系类型: " + type);
                     }
@@ -101,7 +112,22 @@ public class Neo4jTypeMapper {
     }
 
     public boolean isValidRelationType(String relationType) {
-        return TARGET_LABEL_MAP.containsKey(relationType);
+        return CENTER_TYPE_MAP.containsKey(relationType);
+    }
+
+    public String getTypeForLabels(List<?> labels) {
+        return CENTER_TYPE_MAP.entrySet().stream()
+                .filter(entry -> labels.contains(entry.getValue()))
+                .map(Map.Entry::getKey)
+                .findFirst().orElse(null);
+    }
+
+    public List<String> getNameProperties(String type) {
+        return NAME_PROPERTIES.get(type);
+    }
+
+    public Set<String> getConnectedTypes(String type) {
+        return Collections.unmodifiableSet(RELATION_MATRIX.getOrDefault(type, Collections.emptyMap()).keySet());
     }
 
     private static Map<String, List<String>> createDefaultRelationMap() {
@@ -172,6 +198,10 @@ public class Neo4jTypeMapper {
 
         registerRelations(matrix, "disease", "syndrome", "ASSOCIATED_WITH");
         registerRelations(matrix, "syndrome", "disease", "ASSOCIATED_WITH");
+        registerRelations(matrix, "medical_case", "herb", "USES_HERB");
+        registerRelations(matrix, "herb", "medical_case", "USES_HERB");
+        registerRelations(matrix, "medical_case", "prescription", "USES_PRESCRIPTION");
+        registerRelations(matrix, "prescription", "medical_case", "USES_PRESCRIPTION");
 
         return matrix;
     }

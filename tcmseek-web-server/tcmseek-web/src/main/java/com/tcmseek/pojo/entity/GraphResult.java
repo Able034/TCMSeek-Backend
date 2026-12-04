@@ -114,6 +114,7 @@ public class GraphResult {
         private String relType;
         private Map<String, Object> relProps;
         private Map<String, Object> targetNode;
+        private Boolean centerIsSource;
 
         /**
          * 获取目标节点的ID
