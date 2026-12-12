@@ -79,6 +79,9 @@ tcmseek:
     username: ${TCM_NEO4J_USERNAME:neo4j}
     password: ${TCM_NEO4J_PASSWORD:}
   ai:
+    research:
+      base-url: https://comainexus.com/api/agent/v1
+      api-key: ""
     tcmreason:
       base-url: ${TCM_REASON_BASE_URL:${TCM_LLM_BASE_URL:}}
       api-key: ${TCM_REASON_API_KEY:}
