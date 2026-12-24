@@ -17,6 +17,17 @@ public class TcmReasonProperties {
 
     private Integer defaultMaxTokens = 1024;
 
+    // Input budget for the configured provider. Zero keeps the complete context.
+    private int contextMaxChars;
+
+    public int getContextMaxChars() {
+        return contextMaxChars;
+    }
+
+    public void setContextMaxChars(int contextMaxChars) {
+        this.contextMaxChars = contextMaxChars;
+    }
+
     private Boolean stream = Boolean.FALSE;
 
     private boolean verify = false;

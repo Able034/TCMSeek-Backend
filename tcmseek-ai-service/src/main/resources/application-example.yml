@@ -87,6 +87,7 @@ tcmseek:
       api-key: ${TCM_REASON_API_KEY:}
       model: ${TCM_REASON_MODEL:${TCM_LLM_MODEL:TCMReason}}
       default-max-tokens: ${TCM_REASON_MAX_TOKENS:1024}
+      context-max-chars: ${TCM_REASON_CONTEXT_MAX_CHARS:0}
       default-temperature: ${TCM_REASON_TEMPERATURE:0.3}
       stream: ${TCM_REASON_STREAM:false}
       verify: ${TCM_REASON_VERIFY:false}

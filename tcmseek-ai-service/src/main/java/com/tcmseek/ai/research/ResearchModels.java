@@ -12,7 +12,9 @@ import java.util.UUID;
 final class ResearchModels {
 
     static final int MAX_AGENT_ALIAS_LENGTH = 100;
-    static final int MAX_FILE_BYTES = 2 * 1024 * 1024;
+    static final int MAX_FILE_BYTES = 20 * 1024 * 1024;
+    static final int MAX_FILES_PER_TURN = 8;
+    static final long MAX_TOTAL_FILE_BYTES = 80L * 1024 * 1024;
     static final int MAX_FILE_BASE64 = ((MAX_FILE_BYTES + 2) / 3) * 4;
 
     private ResearchModels() {}
@@ -22,7 +24,7 @@ final class ResearchModels {
     record SubmitRequest(@NotNull UUID conversationId, @NotNull UUID requestId,
                          @NotBlank @Size(max = MAX_AGENT_ALIAS_LENGTH) String agent,
                          @NotBlank @Size(max = 60000) String input,
-                         @Size(max = 4) List<@NotNull @Valid FileInput> files) {}
+                         @Size(max = MAX_FILES_PER_TURN) List<@NotNull @Valid FileInput> files) {}
 
     record FileInput(@NotBlank @Size(max = 128) String name,
                      @NotNull @Size(max = MAX_FILE_BASE64) String contentBase64) {}

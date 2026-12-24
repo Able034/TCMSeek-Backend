@@ -96,4 +96,4 @@ tcmseek:
   neo4j:
     uri: neo4j://192.168.245.128/:7688
     username: neo4j
-    password: 12345678
+    password: ${AGENT_NEO4J_PASSWORD:}

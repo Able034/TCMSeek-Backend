@@ -6,24 +6,23 @@ import com.tcmseek.tcmseekagentservice.ai.tools.neo4j.Neo4jQueryService;
 import com.tcmseek.tcmseekagentservice.ai.tools.neo4j.Neo4jSearchTool;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.junit.jupiter.api.Test;
 import org.neo4j.driver.AuthTokens;
 import org.neo4j.driver.Driver;
 import org.neo4j.driver.GraphDatabase;
 import org.neo4j.driver.Result;
 import org.neo4j.driver.Session;
-import org.springframework.beans.factory.config.YamlPropertiesFactoryBean;
-import org.springframework.core.io.ClassPathResource;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Properties;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+@EnabledIfEnvironmentVariable(named = "TCMSEEK_TEST_NEO4J_URI", matches = ".+")
 class Neo4jSearchToolIntegrationTest {
 
     private static Driver driver;
@@ -31,10 +30,9 @@ class Neo4jSearchToolIntegrationTest {
 
     @BeforeAll
     static void setUp() {
-        Properties properties = loadApplicationYaml();
-        String uri = properties.getProperty("tcmseek.neo4j.uri");
-        String username = properties.getProperty("tcmseek.neo4j.username");
-        String password = properties.getProperty("tcmseek.neo4j.password");
+        String uri = System.getenv("TCMSEEK_TEST_NEO4J_URI");
+        String username = System.getenv("TCMSEEK_TEST_NEO4J_USER");
+        String password = System.getenv("TCMSEEK_TEST_NEO4J_PASSWORD");
 
         driver = GraphDatabase.driver(uri, AuthTokens.basic(username, password));
         driver.verifyConnectivity();
@@ -106,16 +104,6 @@ class Neo4jSearchToolIntegrationTest {
                     record.get("relationship").asString()
             );
         }
-    }
-
-    private static Properties loadApplicationYaml() {
-        YamlPropertiesFactoryBean yaml = new YamlPropertiesFactoryBean();
-        yaml.setResources(new ClassPathResource("application.yaml"));
-        Properties properties = yaml.getObject();
-        if (properties == null) {
-            throw new IllegalStateException("Failed to load application.yaml");
-        }
-        return properties;
     }
 
     private static final class Sample {

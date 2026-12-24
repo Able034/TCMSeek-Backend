@@ -71,6 +71,22 @@ class ResearchRepository {
     }
 
     @Transactional
+    Run cancel(String owner, UUID id) {
+        int updated = jdbc.update("""
+                update ai_research_run r
+                set state = 'cancelled', error = 'cancelled_by_user',
+                    next_attempt_at = null, lease_id = null, lease_until = null,
+                    updated_at = clock_timestamp(),
+                    duration_ms = coalesce(duration_ms,
+                        greatest(0, (extract(epoch from clock_timestamp() - r.created_at) * 1000)::bigint))
+                from ai_research_conversation c
+                where r.id = ? and c.id = r.conversation_id and c.user_id = ?
+                  and r.state in ('submitting', 'queued', 'in_progress', 'waiting_approval')
+                """, id, owner);
+        return getRun(owner, id);
+    }
+
+    @Transactional
     public Turn submit(String owner, SubmitRequest request, List<Upload> uploads, String hash) {
         String title = request.input().strip().replaceAll("\\s+", " ");
         title = title.substring(0, title.offsetByCodePoints(0, Math.min(60, title.codePointCount(0, title.length()))));

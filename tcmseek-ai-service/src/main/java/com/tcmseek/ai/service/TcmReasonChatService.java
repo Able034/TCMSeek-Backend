@@ -236,12 +236,33 @@ public class TcmReasonChatService {
             system.put("role", "system");
             system.put("content", properties.getSystemPrompt());
         }
-        for (AiMessage message : sanitize(context)) {
+        for (AiMessage message : recentContext(sanitize(context), properties.getSystemPrompt(),
+                properties.getContextMaxChars())) {
             ObjectNode item = messages.addObject();
             item.put("role", role(message));
             item.put("content", message.getContent());
         }
         return body;
+    }
+
+    // Retain whole turns. Never split the current question or rewrite the system prompt.
+    static List<AiMessage> recentContext(List<AiMessage> messages, String prompt, int maxChars) {
+        if (maxChars <= 0 || messages.size() <= 1) {
+            return messages;
+        }
+        long remaining = (long) maxChars - (prompt == null ? 0 : prompt.length());
+        int start = messages.size() - 1;
+        for (int i = start; i >= 0; i--) {
+            AiMessage message = messages.get(i);
+            remaining -= message.getContent().length() + 8L;
+            if (remaining < 0) {
+                break;
+            }
+            if (!"assistant".equalsIgnoreCase(message.getRole())) {
+                start = i;
+            }
+        }
+        return messages.subList(start, messages.size());
     }
 
     private AiChatResponse callStreamWithTimeout(HttpRequest request, Consumer<String> onDelta)

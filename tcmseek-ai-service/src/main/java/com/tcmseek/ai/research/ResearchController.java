@@ -85,6 +85,7 @@ public class ResearchController {
             throw new ResponseStatusException(BAD_REQUEST, "该科研智能体当前不可用，请重新选择。");
         }
         List<Upload> files = new ArrayList<>();
+        long totalBytes = 0;
         for (FileInput input : request.files() == null ? List.<FileInput>of() : request.files()) {
             byte[] content;
             try {
@@ -93,7 +94,11 @@ public class ResearchController {
                 throw new ResponseStatusException(BAD_REQUEST, "附件编码无效。");
             }
             if (content.length > MAX_FILE_BYTES) {
-                throw new ResponseStatusException(PAYLOAD_TOO_LARGE, "单个附件最多 2 MiB。");
+                throw new ResponseStatusException(PAYLOAD_TOO_LARGE, "单个附件最多 20 MiB。");
+            }
+            totalBytes += content.length;
+            if (totalBytes > MAX_TOTAL_FILE_BYTES) {
+                throw new ResponseStatusException(PAYLOAD_TOO_LARGE, "每轮附件总量最多 80 MiB。");
             }
             files.add(new Upload(input.name(), content));
         }
@@ -115,6 +120,12 @@ public class ResearchController {
     @GetMapping("/runs/{id}")
     public RunView run(@RequestHeader(value = USER_HEADER, required = false) String userId, @PathVariable UUID id) {
         return RunView.from(repository.getRun(owner(userId), id));
+    }
+
+    @PostMapping("/runs/{id}/cancel")
+    public RunView cancel(@RequestHeader(value = USER_HEADER, required = false) String userId,
+                          @PathVariable UUID id) {
+        return RunView.from(repository.cancel(owner(userId), id));
     }
 
     @GetMapping(value = "/runs/{id}/events", produces = MediaType.TEXT_EVENT_STREAM_VALUE)

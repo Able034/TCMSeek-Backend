@@ -30,7 +30,7 @@ spring:
         add-to-simple-url-handler-mapping: true
         cors-configurations:
           '[/**]':
-            allowed-origin-patterns: "*"
+            allowed-origin-patterns: ${TCM_ALLOWED_ORIGIN:https://tcmseek.ai-tcm.cn}
             allowed-methods:
               - HEAD
               - GET
@@ -78,10 +78,10 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info,gateway
+        include: health
   endpoint:
     health:
-      show-details: always
+      show-details: never
     gateway:
       access: read_only
 
