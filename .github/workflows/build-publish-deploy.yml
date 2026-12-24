@@ -1,0 +1,130 @@
+name: Build publish and deploy backend
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: Deploy the selected commit to production
+        required: true
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: tcmseek-backend-production
+  cancel-in-progress: false
+
+env:
+  REGISTRY: ghcr.io/able034
+
+jobs:
+  compose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate production Compose without production secrets
+        working-directory: deploy/production
+        run: |
+          touch "$RUNNER_TEMP"/{admin,agent,ai,gateway}.env
+          PRODUCTION_DIR="$RUNNER_TEMP" docker compose --env-file images.env.example -f compose.yml config -q
+          for script in *.sh; do bash -n "$script"; done
+
+  verify:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: admin
+            java: '17'
+            command: mvn -f tcmseek-web-server/pom.xml -pl tcmseek-admin -am -B package
+          - name: ai
+            java: '17'
+            command: mvn -f tcmseek-ai-service/pom.xml -B package
+          - name: gateway
+            java: '17'
+            command: mvn -f tcmseek-gateway/pom.xml -B package
+          - name: agent
+            java: '17'
+            command: mvn -f tcmseek-agent-service/pom.xml -B package
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.java }}
+          cache: maven
+      - name: Verify ${{ matrix.name }}
+        run: ${{ matrix.command }}
+
+  build:
+    needs: [verify, compose]
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - service: admin
+            image: tcmseek-admin
+            dockerfile: deploy/containers/admin.Dockerfile
+          - service: ai
+            image: tcmseek-ai-service
+            dockerfile: deploy/containers/ai.Dockerfile
+          - service: gateway
+            image: tcmseek-gateway
+            dockerfile: deploy/containers/gateway.Dockerfile
+          - service: agent
+            image: tcmseek-agent-service
+            dockerfile: deploy/containers/agent.Dockerfile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          push: true
+          tags: ${{ env.REGISTRY }}/${{ matrix.image }}:${{ github.sha }}
+          cache-from: type=gha,scope=${{ matrix.service }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.service }}
+
+  deploy:
+    needs: build
+    if: github.event_name == 'push' || inputs.deploy == true
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.TCMSEEK_DEPLOY_SSH_KEY }}
+      - name: Install known hosts
+        env:
+          KNOWN_HOSTS: ${{ secrets.TCMSEEK_DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+      - name: Deploy immutable backend images
+        env:
+          DEPLOY_HOST: ${{ secrets.TCMSEEK_DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.TCMSEEK_DEPLOY_USER }}
+          SHA: ${{ github.sha }}
+        run: |
+          [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || exit 64
+          remote="$DEPLOY_USER@$DEPLOY_HOST"
+          root=/opt/tcmseek/production
+          stage=$(ssh "$remote" "mktemp -d $root/stage.XXXXXXXX")
+          [[ "$stage" =~ ^/opt/tcmseek/production/stage\.[a-zA-Z0-9]+$ ]] || exit 1
+          cd deploy/production
+          scp deploy.sh smoke.sh backup.sh rollback.sh "$remote:$stage/"
+          ssh "$remote" "set -e; cd '$stage'; for f in *.sh; do bash -n \"\$f\"; done; install -m 0750 *.sh '$root/'; $root/deploy.sh backend '$SHA'"

@@ -124,3 +124,10 @@ desktop.ini
 __pycache__/
 *.py[cod]
 *.pyc.*
+
+# Deployment runbooks are intentionally versioned.
+!deploy/
+!deploy/**/*.md
+
+/deploy/production/*.env
+/deploy/production/backups/

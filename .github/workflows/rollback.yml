@@ -1,0 +1,42 @@
+name: Roll back backend
+
+on:
+  workflow_dispatch:
+    inputs:
+      image_sha:
+        description: Immutable backend image SHA to restore
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tcmseek-backend-production
+  cancel-in-progress: false
+
+jobs:
+  rollback:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.TCMSEEK_DEPLOY_SSH_KEY }}
+      - name: Install known hosts
+        env:
+          KNOWN_HOSTS: ${{ secrets.TCMSEEK_DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+      - name: Roll back backend images
+        env:
+          DEPLOY_HOST: ${{ secrets.TCMSEEK_DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.TCMSEEK_DEPLOY_USER }}
+          SHA: ${{ inputs.image_sha }}
+        run: |
+          [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || exit 64
+          remote="$DEPLOY_USER@$DEPLOY_HOST"
+          root=/opt/tcmseek/production
+          ssh "$remote" "$root/rollback.sh '$SHA'"

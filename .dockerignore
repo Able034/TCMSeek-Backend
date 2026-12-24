@@ -1,0 +1,14 @@
+.git
+.github
+**/target
+**/.env*
+**/*.env
+**/*.pem
+**/*.key
+**/application.yml
+**/application.yaml
+**/application-druid.yml
+**/application.properties
+deploy/production
+**/logs
+**/*.log

@@ -1,0 +1,101 @@
+name: tcmseek
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "20m"
+    max-file: "5"
+
+x-java: &java
+  network_mode: host
+  restart: unless-stopped
+  entrypoint: ["java", "-jar", "/app/app.jar"]
+  stop_grace_period: 45s
+  logging: *logging
+  environment:
+    TZ: Asia/Shanghai
+    MANAGEMENT_ENDPOINT_HEALTH_SHOW_DETAILS: never
+    MANAGEMENT_ENDPOINT_HEALTH_SHOW_COMPONENTS: never
+    MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE: health
+
+x-probe: &probe
+  interval: 20s
+  timeout: 6s
+  retries: 5
+  start_period: 60s
+
+services:
+  frontend:
+    image: ${FRONTEND_IMAGE}:${FRONTEND_TAG}
+    restart: unless-stopped
+    logging: *logging
+    ports:
+      - "127.0.0.1:3000:80"
+    read_only: true
+    tmpfs:
+      - /var/cache/nginx
+      - /var/run
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/healthz | grep -q ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  admin:
+    <<: *java
+    image: ${ADMIN_IMAGE}:${BACKEND_TAG}
+    env_file:
+      - ${PRODUCTION_DIR}/admin.env
+    volumes:
+      - ${PRODUCTION_DIR}/admin/application.yml:/app/config/application.yml:ro
+      - ${PRODUCTION_DIR}/admin/application-druid.yml:/app/config/application-druid.yml:ro
+      - ${PROFILE_DIR:-/home/tcmseek/uoloadPath}:${PROFILE_DIR:-/home/tcmseek/uoloadPath}
+      - ${TARGET_UPLOAD_DIR:-/srv/TCMSeekPlus/tcmseek-web-server/uploads/target-prediction}:${TARGET_UPLOAD_DIR:-/srv/TCMSeekPlus/tcmseek-web-server/uploads/target-prediction}
+      - ${ADMIN_UPLOAD_DIR:-/root/TCMSeeK/tcmseek-web-server/uploads}:/app/uploads
+    command: ["--spring.config.additional-location=file:/app/config/", "--server.port=${ADMIN_PORT:-8080}"]
+    healthcheck:
+      <<: *probe
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:${ADMIN_PORT:-8080}/tcmseek/auth/validate | grep -Eq '\"code\"[[:space:]]*:[[:space:]]*401'"]
+
+  ai:
+    <<: *java
+    image: ${AI_IMAGE}:${AI_TAG:-${BACKEND_TAG}}
+    env_file:
+      - ${PRODUCTION_DIR}/ai.env
+    volumes:
+      - ${PRODUCTION_DIR}/ai/application.yml:/app/config/application.yml:ro
+    command: ["--spring.config.additional-location=file:/app/config/", "--server.port=${AI_PORT:-8078}"]
+    healthcheck:
+      <<: *probe
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:${AI_PORT:-8078}/actuator/health | grep -q '\"UP\"'"]
+
+  agent:
+    <<: *java
+    image: ${AGENT_IMAGE}:${BACKEND_TAG}
+    env_file:
+      - ${PRODUCTION_DIR}/agent.env
+    volumes:
+      - ${PRODUCTION_DIR}/agent/application.yaml:/app/config/application.yaml:ro
+    command: ["--spring.config.additional-location=file:/app/config/", "--server.port=${AGENT_PORT:-8088}"]
+    healthcheck:
+      <<: *probe
+      test: ["CMD-SHELL", "curl -fsSi -X OPTIONS http://127.0.0.1:${AGENT_PORT:-8088}/agent/chat/stream | grep -qi '^Allow:.*POST'"]
+
+  gateway:
+    <<: *java
+    image: ${GATEWAY_IMAGE}:${BACKEND_TAG}
+    env_file:
+      - ${PRODUCTION_DIR}/gateway.env
+    volumes:
+      - ${PRODUCTION_DIR}/gateway/application.yml:/app/config/application.yml:ro
+    depends_on:
+      admin: { condition: service_healthy }
+      ai: { condition: service_healthy }
+      agent: { condition: service_healthy }
+    command: ["--spring.config.additional-location=file:/app/config/", "--server.port=${GATEWAY_PORT:-8090}", "--spring.cloud.gateway.globalcors.cors-configurations.[/**].allowed-origin-patterns=${TCM_ALLOWED_ORIGIN:-https://tcmseek.ai-tcm.cn}"]
+    healthcheck:
+      <<: *probe
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:${GATEWAY_PORT:-8090}/actuator/health | grep -q '\"UP\"'"]
