@@ -34,7 +34,7 @@ public class DiseaseGeneRel extends BaseEntity
     private String relation;
 
     /** 数据来源（PMID等） */
-    @Excel(name = "数据来源", readConverterExp = "P=MID等")
+    @Excel(name = "数据来源")
     private String source;
 
     /** 创建时间 */

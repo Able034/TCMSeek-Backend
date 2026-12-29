@@ -38,11 +38,11 @@ public class TcmCompounds extends BaseEntity
 
     /** 分子量 */
     @Excel(name = "分子量")
-    private Long molecularWeight;
+    private Double molecularWeight;
 
     /** 精确质量 */
     @Excel(name = "精确质量")
-    private Long exactMass;
+    private Double exactMass;
 
     /** 重原子数 */
     @Excel(name = "重原子数")
@@ -70,11 +70,11 @@ public class TcmCompounds extends BaseEntity
 
     /** LogP值 */
     @Excel(name = "LogP值")
-    private Long logp;
+    private Double logp;
 
     /** 拓扑极性表面积 */
     @Excel(name = "拓扑极性表面积")
-    private Long tpsa;
+    private Double tpsa;
 
     /** 可旋转键 */
     @Excel(name = "可旋转键")
@@ -82,18 +82,18 @@ public class TcmCompounds extends BaseEntity
 
     /** Csp3分数 */
     @Excel(name = "Csp3分数")
-    private Long fractionCsp3;
+    private Double fractionCsp3;
 
     /** $column.columnComment */
-    @Excel(name = "${comment}", readConverterExp = "$column.readConverterExp()")
+    @Excel(name = "创建时间")
     private Date createdAt;
 
     /** $column.columnComment */
-    @Excel(name = "${comment}", readConverterExp = "$column.readConverterExp()")
+    @Excel(name = "更新时间")
     private Date updatedAt;
 
     /** $column.columnComment */
-    @Excel(name = "${comment}", readConverterExp = "$column.readConverterExp()")
+    @Excel(name = "化合物名称")
     private String compoundName;
 
     public void setId(Long id) 
@@ -146,22 +146,22 @@ public class TcmCompounds extends BaseEntity
         return molecularFormula;
     }
 
-    public void setMolecularWeight(Long molecularWeight) 
+    public void setMolecularWeight(Double molecularWeight)
     {
         this.molecularWeight = molecularWeight;
     }
 
-    public Long getMolecularWeight() 
+    public Double getMolecularWeight()
     {
         return molecularWeight;
     }
 
-    public void setExactMass(Long exactMass) 
+    public void setExactMass(Double exactMass)
     {
         this.exactMass = exactMass;
     }
 
-    public Long getExactMass() 
+    public Double getExactMass()
     {
         return exactMass;
     }
@@ -226,22 +226,22 @@ public class TcmCompounds extends BaseEntity
         return hBondAcceptors;
     }
 
-    public void setLogp(Long logp) 
+    public void setLogp(Double logp)
     {
         this.logp = logp;
     }
 
-    public Long getLogp() 
+    public Double getLogp()
     {
         return logp;
     }
 
-    public void setTpsa(Long tpsa) 
+    public void setTpsa(Double tpsa)
     {
         this.tpsa = tpsa;
     }
 
-    public Long getTpsa() 
+    public Double getTpsa()
     {
         return tpsa;
     }
@@ -256,12 +256,12 @@ public class TcmCompounds extends BaseEntity
         return rotatableBonds;
     }
 
-    public void setFractionCsp3(Long fractionCsp3) 
+    public void setFractionCsp3(Double fractionCsp3)
     {
         this.fractionCsp3 = fractionCsp3;
     }
 
-    public Long getFractionCsp3() 
+    public Double getFractionCsp3()
     {
         return fractionCsp3;
     }

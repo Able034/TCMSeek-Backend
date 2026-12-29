@@ -1,17 +1,16 @@
 package com.tcmseek.webmanage.service.impl;
 
-import java.util.Arrays;
-import java.util.List;
-
 import com.tcmseek.common.utils.poi.ExcelImportTemplate;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import com.tcmseek.webmanage.domain.CompoundTranscriptomics;
+import com.tcmseek.webmanage.mapper.CompoundTranscriptomicsMapper;
+import com.tcmseek.webmanage.service.ICompoundTranscriptomicsService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-import com.tcmseek.webmanage.mapper.CompoundTranscriptomicsMapper;
-import com.tcmseek.webmanage.domain.CompoundTranscriptomics;
-import com.tcmseek.webmanage.service.ICompoundTranscriptomicsService;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
+
+import java.util.Arrays;
+import java.util.List;
 
 /**
  * 化合物转录组学数据Service业务层处理
@@ -22,7 +21,6 @@ import org.springframework.web.multipart.MultipartFile;
 @Service
 public class CompoundTranscriptomicsServiceImpl implements ICompoundTranscriptomicsService 
 {
-    private static final Logger log = LoggerFactory.getLogger(CompoundTranscriptomicsServiceImpl.class);
     @Autowired
     private CompoundTranscriptomicsMapper compoundTranscriptomicsMapper;
 
@@ -98,24 +96,13 @@ public class CompoundTranscriptomicsServiceImpl implements ICompoundTranscriptom
         return compoundTranscriptomicsMapper.deleteCompoundTranscriptomicsById(id);
     }
 
-    /**
-     * excel导入
-     * @param file
-     */
     @Override
-    public void excelinput(MultipartFile file) {
-
-        ExcelImportTemplate.ImportResult result = ExcelImportTemplate.importExcel(
-                file,
-                CompoundTranscriptomics.class,
-                Arrays.asList("inchikey"),
-                Arrays.asList("inchikey", "geneEntrezId"),
-                keys -> compoundTranscriptomicsMapper.selectByCompositeKeys(keys),
-                batch -> compoundTranscriptomicsMapper.batchInsertCompoundTranscriptomics(batch),
+    @Transactional(rollbackFor = Exception.class)
+    public ExcelImportTemplate.ImportResult excelinput(MultipartFile file) {
+        return ExcelImportTemplate.importExcelByRows(file, CompoundTranscriptomics.class,
+                Arrays.asList("inchikey"), Arrays.asList("inchikey", "geneEntrezId"),
+                compoundTranscriptomicsMapper::selectByCompositeKeys,
+                compoundTranscriptomicsMapper::batchInsertCompoundTranscriptomics,
                 batch -> batch.forEach(compoundTranscriptomicsMapper::updateCompoundTranscriptomics));
-
-        log.info("excel导入结果：total={}, valid={}, insert={}, update={}, dupExcel={}, missingRequired={}",
-                result.getTotal(), result.getValid(), result.getInserted(), result.getUpdated(),
-                result.getDuplicatedInExcel(), result.getMissingRequired());
     }
 }

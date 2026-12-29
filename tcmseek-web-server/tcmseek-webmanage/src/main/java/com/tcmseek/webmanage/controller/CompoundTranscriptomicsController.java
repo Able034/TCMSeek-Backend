@@ -20,9 +20,7 @@ import com.tcmseek.webmanage.domain.CompoundTranscriptomics;
 import com.tcmseek.webmanage.service.ICompoundTranscriptomicsService;
 import com.tcmseek.common.utils.poi.ExcelUtil;
 import com.tcmseek.common.core.page.TableDataInfo;
-import org.springframework.web.multipart.MultipartFile;
 
-import static com.tcmseek.common.constant.Constants.Admin_Email;
 
 /**
  * 化合物转录组学数据Controller
@@ -60,23 +58,6 @@ public class CompoundTranscriptomicsController extends BaseController
         List<CompoundTranscriptomics> list = compoundTranscriptomicsService.selectCompoundTranscriptomicsList(compoundTranscriptomics);
         ExcelUtil<CompoundTranscriptomics> util = new ExcelUtil<CompoundTranscriptomics>(CompoundTranscriptomics.class);
         util.exportExcel(response, list, "化合物转录组学数据数据");
-    }
-
-    /**
-     *  excel导入数据
-     * @param file
-     * @return
-     */
-    @PreAuthorize("@ss.hasPermi('webmanage:cTwebmanage:import')")
-    @Log(title = "化合物转录组学数据", businessType = BusinessType.IMPORT)
-    @PostMapping("/excelinput")
-    public AjaxResult excelinput(MultipartFile file) {
-        try{
-            compoundTranscriptomicsService.excelinput(file);
-        }catch (Exception e){
-            return error("上传失败，请联系管理员"+ Admin_Email);
-        }
-        return success("上传成功");
     }
 
     /**

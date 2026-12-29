@@ -3,6 +3,7 @@ package com.tcmseek.webmanage.service;
 import java.util.List;
 import com.tcmseek.webmanage.domain.CompoundTargetRel;
 import org.springframework.web.multipart.MultipartFile;
+import com.tcmseek.common.utils.poi.ExcelImportTemplate.ImportResult;
 
 /**
  * 化合物-靶标关联Service接口
@@ -64,5 +65,5 @@ public interface ICompoundTargetRelService
      * excel导入化合物-靶标关联
      * @param file
      */
-    void excelinput(MultipartFile file);
+    ImportResult excelinput(MultipartFile file);
 }

@@ -176,6 +176,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <foreach collection="inchikeys" item="inchikey" open="(" separator="," close=")">
             #{inchikey}
         </foreach>
+        for update
     </select>
 
     <insert id="batchInsertCompoundAdmet" parameterType="java.util.List">
@@ -193,7 +194,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
              #{item.cyp3a4Substrate}, #{item.dili}, #{item.freesolv}, #{item.hergBlockers},
              #{item.hergKarim}, #{item.hia}, #{item.ld50}, #{item.lipophilicity}, #{item.pampa},
              #{item.pgp}, #{item.ppbr}, #{item.skin}, #{item.solubility}, #{item.createdAt},
-             #{item.updatedAt})
+             current_timestamp)
         </foreach>
     </insert>
 </mapper>

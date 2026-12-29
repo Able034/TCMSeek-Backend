@@ -20,9 +20,7 @@ import com.tcmseek.webmanage.domain.CompoundTargetRel;
 import com.tcmseek.webmanage.service.ICompoundTargetRelService;
 import com.tcmseek.common.utils.poi.ExcelUtil;
 import com.tcmseek.common.core.page.TableDataInfo;
-import org.springframework.web.multipart.MultipartFile;
 
-import static com.tcmseek.common.constant.Constants.Admin_Email;
 
 /**
  * 化合物-靶标关联Controller
@@ -47,23 +45,6 @@ public class CompoundTargetRelController extends BaseController
         startPage();
         List<CompoundTargetRel> list = compoundTargetRelService.selectCompoundTargetRelList(compoundTargetRel);
         return getDataTable(list);
-    }
-
-    /***
-     * excel导入
-     * @return
-     */
-    @PreAuthorize("@ss.hasPermi('webmanage:cbbrelwebmanage:excelinput')")
-    @PostMapping("/excelinput")
-    public AjaxResult excelinput(MultipartFile file)
-    {
-        try{
-            compoundTargetRelService.excelinput(file);
-        }catch (Exception e){
-            logger.error("服务端excel上传报错：{}", e);
-            return error("上传excel错误，请联系管理员" + Admin_Email);
-        }
-        return success();
     }
 
     /**

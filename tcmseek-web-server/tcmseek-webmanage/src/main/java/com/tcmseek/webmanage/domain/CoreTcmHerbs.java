@@ -25,7 +25,7 @@ public class CoreTcmHerbs extends BaseEntity
     private String tcmHerbId;
 
     /** 中药名称（中文） */
-    @Excel(name = "中药名称", readConverterExp = "中=文")
+    @Excel(name = "中药名称（中文）")
     private String herbNameZh;
 
     /** 拼音名称 */
@@ -45,11 +45,11 @@ public class CoreTcmHerbs extends BaseEntity
     private String type;
 
     /** 功效（中文） */
-    @Excel(name = "功效", readConverterExp = "中=文")
+    @Excel(name = "功效（中文）")
     private String efficacyZh;
 
     /** 功效（英文） */
-    @Excel(name = "功效", readConverterExp = "英=文")
+    @Excel(name = "功效（英文）")
     private String functionEn;
 
     /** 功效分类 */
@@ -57,19 +57,19 @@ public class CoreTcmHerbs extends BaseEntity
     private String efficacyCategory;
 
     /** 毒性（中文） */
-    @Excel(name = "毒性", readConverterExp = "中=文")
+    @Excel(name = "毒性（中文）")
     private String toxicityZh;
 
     /** 毒性（英文） */
-    @Excel(name = "毒性", readConverterExp = "英=文")
+    @Excel(name = "毒性（英文）")
     private String toxicEn;
 
     /** 毒性描述（中文） */
-    @Excel(name = "毒性描述", readConverterExp = "中=文")
+    @Excel(name = "毒性描述（中文）")
     private String toxicDescriptionZh;
 
     /** 毒性描述（英文） */
-    @Excel(name = "毒性描述", readConverterExp = "英=文")
+    @Excel(name = "毒性描述（英文）")
     private String toxicEffectEn;
 
     /** 药典收录情况 */
@@ -77,7 +77,7 @@ public class CoreTcmHerbs extends BaseEntity
     private String pharmacopoeiaRecord;
 
     /** 生物学分类（科名英文） */
-    @Excel(name = "生物学分类", readConverterExp = "科=名英文")
+    @Excel(name = "生物学分类（英文）")
     private String classification;
 
     /** 使用部位 */
@@ -85,39 +85,39 @@ public class CoreTcmHerbs extends BaseEntity
     private String usePart;
 
     /** 性味（中文） */
-    @Excel(name = "性味", readConverterExp = "中=文")
+    @Excel(name = "性味（中文）")
     private String natureTasteZh;
 
     /** 性味（英文） */
-    @Excel(name = "性味", readConverterExp = "英=文")
+    @Excel(name = "性味（英文）")
     private String propertyEn;
 
     /** 归经（中文） */
-    @Excel(name = "归经", readConverterExp = "中=文")
+    @Excel(name = "归经（中文）")
     private String meridianZh;
 
     /** 归经（英文） */
-    @Excel(name = "归经", readConverterExp = "英=文")
+    @Excel(name = "归经（英文）")
     private String meridianTropismEn;
 
     /** 主治（中文） */
-    @Excel(name = "主治", readConverterExp = "中=文")
+    @Excel(name = "主治（中文）")
     private String indicationsZh;
 
     /** 主治（英文） */
-    @Excel(name = "主治", readConverterExp = "英=文")
+    @Excel(name = "主治（英文）")
     private String indicationEn;
 
     /** $column.columnComment */
-    @Excel(name = "${comment}", readConverterExp = "$column.readConverterExp()")
+    @Excel(name = "创建时间")
     private Date createdAt;
 
     /** $column.columnComment */
-    @Excel(name = "${comment}", readConverterExp = "$column.readConverterExp()")
+    @Excel(name = "更新时间")
     private Date updatedAt;
 
     /** 生物学分类（科名中文） */
-    @Excel(name = "生物学分类", readConverterExp = "科=名中文")
+    @Excel(name = "生物学分类（中文）")
     private String classificationZh;
 
     public void setId(Long id) 

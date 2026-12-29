@@ -27,11 +27,11 @@ public class CompoundAdmet extends BaseEntity
 
     /** Ames致突变性 */
     @Excel(name = "Ames致突变性")
-    private Long ames;
+    private Double ames;
 
     /** 血脑屏障通透性 */
     @Excel(name = "血脑屏障通透性")
-    private Long bbbp;
+    private Double bbbp;
 
     /** 生物利用度 */
     @Excel(name = "生物利用度")
@@ -39,7 +39,7 @@ public class CompoundAdmet extends BaseEntity
 
     /** Caco-2通透性 */
     @Excel(name = "Caco-2通透性")
-    private Long caco2;
+    private Double caco2;
 
     /** 致癌性 */
     @Excel(name = "致癌性")
@@ -47,7 +47,7 @@ public class CompoundAdmet extends BaseEntity
 
     /** 微粒体清除率 */
     @Excel(name = "微粒体清除率")
-    private Long clearanceMicrosome;
+    private Double clearanceMicrosome;
 
     /** 临床毒性 */
     @Excel(name = "临床毒性")
@@ -55,11 +55,11 @@ public class CompoundAdmet extends BaseEntity
 
     /** CYP1A2抑制 */
     @Excel(name = "CYP1A2抑制")
-    private Long cyp1a2Inhibition;
+    private Double cyp1a2Inhibition;
 
     /** CYP2C19抑制 */
     @Excel(name = "CYP2C19抑制")
-    private Long cyp2c19Inhibition;
+    private Double cyp2c19Inhibition;
 
     /** CYP2C9抑制 */
     @Excel(name = "CYP2C9抑制")
@@ -67,7 +67,7 @@ public class CompoundAdmet extends BaseEntity
 
     /** CYP2C9底物 */
     @Excel(name = "CYP2C9底物")
-    private Long cyp2c9Substrate;
+    private Double cyp2c9Substrate;
 
     /** CYP2D6抑制 */
     @Excel(name = "CYP2D6抑制")
@@ -75,31 +75,31 @@ public class CompoundAdmet extends BaseEntity
 
     /** CYP2D6底物 */
     @Excel(name = "CYP2D6底物")
-    private Long cyp2d6Substrate;
+    private Double cyp2d6Substrate;
 
     /** CYP3A4抑制 */
     @Excel(name = "CYP3A4抑制")
-    private Long cyp3a4Inhibition;
+    private Double cyp3a4Inhibition;
 
     /** CYP3A4底物 */
     @Excel(name = "CYP3A4底物")
-    private Long cyp3a4Substrate;
+    private Double cyp3a4Substrate;
 
     /** 药物性肝损伤 */
     @Excel(name = "药物性肝损伤")
-    private Long dili;
+    private Double dili;
 
     /** 自由溶解度 */
     @Excel(name = "自由溶解度")
-    private Long freesolv;
+    private Double freesolv;
 
     /** hERG阻断 */
     @Excel(name = "hERG阻断")
-    private Long hergBlockers;
+    private Double hergBlockers;
 
     /** hERG Karim */
     @Excel(name = "hERG Karim")
-    private Long hergKarim;
+    private Double hergKarim;
 
     /** 人体肠道吸收 */
     @Excel(name = "人体肠道吸收")
@@ -107,31 +107,31 @@ public class CompoundAdmet extends BaseEntity
 
     /** 半致死量 */
     @Excel(name = "半致死量")
-    private Long ld50;
+    private Double ld50;
 
     /** 亲脂性 */
     @Excel(name = "亲脂性")
-    private Long lipophilicity;
+    private Double lipophilicity;
 
     /** PAMPA渗透性 */
     @Excel(name = "PAMPA渗透性")
-    private Long pampa;
+    private Double pampa;
 
     /** P-糖蛋白底物 */
     @Excel(name = "P-糖蛋白底物")
-    private Long pgp;
+    private Double pgp;
 
     /** 血浆蛋白结合率 */
     @Excel(name = "血浆蛋白结合率")
-    private Long ppbr;
+    private Double ppbr;
 
     /** 皮肤渗透性 */
     @Excel(name = "皮肤渗透性")
-    private Long skin;
+    private Double skin;
 
     /** 溶解度 */
     @Excel(name = "溶解度")
-    private Long solubility;
+    private Double solubility;
 
     /** 创建时间 */
     @JsonFormat(pattern = "yyyy-MM-dd")
@@ -163,22 +163,22 @@ public class CompoundAdmet extends BaseEntity
         return inchikey;
     }
 
-    public void setAmes(Long ames) 
+    public void setAmes(Double ames)
     {
         this.ames = ames;
     }
 
-    public Long getAmes() 
+    public Double getAmes()
     {
         return ames;
     }
 
-    public void setBbbp(Long bbbp) 
+    public void setBbbp(Double bbbp)
     {
         this.bbbp = bbbp;
     }
 
-    public Long getBbbp() 
+    public Double getBbbp()
     {
         return bbbp;
     }
@@ -193,12 +193,12 @@ public class CompoundAdmet extends BaseEntity
         return bioavailability;
     }
 
-    public void setCaco2(Long caco2) 
+    public void setCaco2(Double caco2)
     {
         this.caco2 = caco2;
     }
 
-    public Long getCaco2() 
+    public Double getCaco2()
     {
         return caco2;
     }
@@ -213,12 +213,12 @@ public class CompoundAdmet extends BaseEntity
         return carcinogens;
     }
 
-    public void setClearanceMicrosome(Long clearanceMicrosome) 
+    public void setClearanceMicrosome(Double clearanceMicrosome)
     {
         this.clearanceMicrosome = clearanceMicrosome;
     }
 
-    public Long getClearanceMicrosome() 
+    public Double getClearanceMicrosome()
     {
         return clearanceMicrosome;
     }
@@ -233,22 +233,22 @@ public class CompoundAdmet extends BaseEntity
         return clintox;
     }
 
-    public void setCyp1a2Inhibition(Long cyp1a2Inhibition) 
+    public void setCyp1a2Inhibition(Double cyp1a2Inhibition)
     {
         this.cyp1a2Inhibition = cyp1a2Inhibition;
     }
 
-    public Long getCyp1a2Inhibition() 
+    public Double getCyp1a2Inhibition()
     {
         return cyp1a2Inhibition;
     }
 
-    public void setCyp2c19Inhibition(Long cyp2c19Inhibition) 
+    public void setCyp2c19Inhibition(Double cyp2c19Inhibition)
     {
         this.cyp2c19Inhibition = cyp2c19Inhibition;
     }
 
-    public Long getCyp2c19Inhibition() 
+    public Double getCyp2c19Inhibition()
     {
         return cyp2c19Inhibition;
     }
@@ -263,12 +263,12 @@ public class CompoundAdmet extends BaseEntity
         return cyp2c9Inhibition;
     }
 
-    public void setCyp2c9Substrate(Long cyp2c9Substrate) 
+    public void setCyp2c9Substrate(Double cyp2c9Substrate)
     {
         this.cyp2c9Substrate = cyp2c9Substrate;
     }
 
-    public Long getCyp2c9Substrate() 
+    public Double getCyp2c9Substrate()
     {
         return cyp2c9Substrate;
     }
@@ -283,72 +283,72 @@ public class CompoundAdmet extends BaseEntity
         return cyp2d6Inhibition;
     }
 
-    public void setCyp2d6Substrate(Long cyp2d6Substrate) 
+    public void setCyp2d6Substrate(Double cyp2d6Substrate)
     {
         this.cyp2d6Substrate = cyp2d6Substrate;
     }
 
-    public Long getCyp2d6Substrate() 
+    public Double getCyp2d6Substrate()
     {
         return cyp2d6Substrate;
     }
 
-    public void setCyp3a4Inhibition(Long cyp3a4Inhibition) 
+    public void setCyp3a4Inhibition(Double cyp3a4Inhibition)
     {
         this.cyp3a4Inhibition = cyp3a4Inhibition;
     }
 
-    public Long getCyp3a4Inhibition() 
+    public Double getCyp3a4Inhibition()
     {
         return cyp3a4Inhibition;
     }
 
-    public void setCyp3a4Substrate(Long cyp3a4Substrate) 
+    public void setCyp3a4Substrate(Double cyp3a4Substrate)
     {
         this.cyp3a4Substrate = cyp3a4Substrate;
     }
 
-    public Long getCyp3a4Substrate() 
+    public Double getCyp3a4Substrate()
     {
         return cyp3a4Substrate;
     }
 
-    public void setDili(Long dili) 
+    public void setDili(Double dili)
     {
         this.dili = dili;
     }
 
-    public Long getDili() 
+    public Double getDili()
     {
         return dili;
     }
 
-    public void setFreesolv(Long freesolv) 
+    public void setFreesolv(Double freesolv)
     {
         this.freesolv = freesolv;
     }
 
-    public Long getFreesolv() 
+    public Double getFreesolv()
     {
         return freesolv;
     }
 
-    public void setHergBlockers(Long hergBlockers) 
+    public void setHergBlockers(Double hergBlockers)
     {
         this.hergBlockers = hergBlockers;
     }
 
-    public Long getHergBlockers() 
+    public Double getHergBlockers()
     {
         return hergBlockers;
     }
 
-    public void setHergKarim(Long hergKarim) 
+    public void setHergKarim(Double hergKarim)
     {
         this.hergKarim = hergKarim;
     }
 
-    public Long getHergKarim() 
+    public Double getHergKarim()
     {
         return hergKarim;
     }
@@ -363,72 +363,72 @@ public class CompoundAdmet extends BaseEntity
         return hia;
     }
 
-    public void setLd50(Long ld50) 
+    public void setLd50(Double ld50)
     {
         this.ld50 = ld50;
     }
 
-    public Long getLd50() 
+    public Double getLd50()
     {
         return ld50;
     }
 
-    public void setLipophilicity(Long lipophilicity) 
+    public void setLipophilicity(Double lipophilicity)
     {
         this.lipophilicity = lipophilicity;
     }
 
-    public Long getLipophilicity() 
+    public Double getLipophilicity()
     {
         return lipophilicity;
     }
 
-    public void setPampa(Long pampa) 
+    public void setPampa(Double pampa)
     {
         this.pampa = pampa;
     }
 
-    public Long getPampa() 
+    public Double getPampa()
     {
         return pampa;
     }
 
-    public void setPgp(Long pgp) 
+    public void setPgp(Double pgp)
     {
         this.pgp = pgp;
     }
 
-    public Long getPgp() 
+    public Double getPgp()
     {
         return pgp;
     }
 
-    public void setPpbr(Long ppbr) 
+    public void setPpbr(Double ppbr)
     {
         this.ppbr = ppbr;
     }
 
-    public Long getPpbr() 
+    public Double getPpbr()
     {
         return ppbr;
     }
 
-    public void setSkin(Long skin) 
+    public void setSkin(Double skin)
     {
         this.skin = skin;
     }
 
-    public Long getSkin() 
+    public Double getSkin()
     {
         return skin;
     }
 
-    public void setSolubility(Long solubility) 
+    public void setSolubility(Double solubility)
     {
         this.solubility = solubility;
     }
 
-    public Long getSolubility() 
+    public Double getSolubility()
     {
         return solubility;
     }

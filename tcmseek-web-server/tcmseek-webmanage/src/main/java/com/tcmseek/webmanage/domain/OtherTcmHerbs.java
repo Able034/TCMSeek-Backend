@@ -46,11 +46,11 @@ public class OtherTcmHerbs extends BaseEntity
     private String type;
 
     /** 功效（中文） */
-    @Excel(name = "功效", readConverterExp = "中=文")
+    @Excel(name = "功效（中文）")
     private String efficacyZh;
 
     /** 功效（英文） */
-    @Excel(name = "功效", readConverterExp = "英=文")
+    @Excel(name = "功效（英文）")
     private String functionEn;
 
     /** 功效分类 */
@@ -58,11 +58,11 @@ public class OtherTcmHerbs extends BaseEntity
     private String efficacyCategory;
 
     /** 毒性（中文） */
-    @Excel(name = "毒性", readConverterExp = "中=文")
+    @Excel(name = "毒性（中文）")
     private String toxicityZh;
 
     /** 毒性（英文） */
-    @Excel(name = "毒性", readConverterExp = "英=文")
+    @Excel(name = "毒性（英文）")
     private String toxicEn;
 
     /** 毒性描述 */
@@ -78,11 +78,11 @@ public class OtherTcmHerbs extends BaseEntity
     private String pharmacopoeiaRecord;
 
     /** 生物学分类（中文） */
-    @Excel(name = "生物学分类", readConverterExp = "中=文")
+    @Excel(name = "生物学分类（中文）")
     private String classificationZh;
 
     /** 生物学分类（英文） */
-    @Excel(name = "生物学分类", readConverterExp = "英=文")
+    @Excel(name = "生物学分类（英文）")
     private String classificationEn;
 
     /** 使用部位 */
@@ -90,27 +90,27 @@ public class OtherTcmHerbs extends BaseEntity
     private String usePartEn;
 
     /** 性味（中文） */
-    @Excel(name = "性味", readConverterExp = "中=文")
+    @Excel(name = "性味（中文）")
     private String propertyZh;
 
     /** 性味（英文） */
-    @Excel(name = "性味", readConverterExp = "英=文")
+    @Excel(name = "性味（英文）")
     private String propertyEn;
 
     /** 归经（中文） */
-    @Excel(name = "归经", readConverterExp = "中=文")
+    @Excel(name = "归经（中文）")
     private String meridianTropismZh;
 
     /** 归经（英文） */
-    @Excel(name = "归经", readConverterExp = "英=文")
+    @Excel(name = "归经（英文）")
     private String meridianTropismEn;
 
     /** 主治（中文） */
-    @Excel(name = "主治", readConverterExp = "中=文")
+    @Excel(name = "主治（中文）")
     private String indicationZh;
 
     /** 主治（英文） */
-    @Excel(name = "主治", readConverterExp = "英=文")
+    @Excel(name = "主治（英文）")
     private String indicationEn;
 
     /** 创建时间 */

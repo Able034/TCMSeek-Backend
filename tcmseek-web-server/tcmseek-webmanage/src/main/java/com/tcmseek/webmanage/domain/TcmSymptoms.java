@@ -26,7 +26,7 @@ public class TcmSymptoms extends BaseEntity
     private String tcmSymptomId;
 
     /** 症状名称（中文） */
-    @Excel(name = "症状名称", readConverterExp = "中=文")
+    @Excel(name = "症状名称（中文）")
     private String symptomNameZh;
 
     /** 拼音 */

@@ -69,12 +69,12 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 
     <select id="selectByCompositeKeys" parameterType="java.util.List" resultMap="CompoundTargetRelResult">
         <include refid="selectCompoundTargetRelVo"/>
-        <where>
-            concat(inchikey, '_', tcm_tar_id) in
-            <foreach collection="keys" item="key" open="(" separator="," close=")">
-                #{key}
-            </foreach>
-        </where>
+        where
+        <foreach collection="keys" item="row" separator=" or ">
+            (inchikey = #{row.inchikey} and tcm_tar_id = #{row.tcmTarId}
+                and coalesce(source, '') = coalesce(#{row.source}, ''))
+        </foreach>
+        for update
     </select>
 
     <insert id="batchInsertCompoundTargetRel" parameterType="java.util.List">

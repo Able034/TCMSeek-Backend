@@ -64,7 +64,7 @@ public interface CompoundTranscriptomicsMapper
      * @param keys
      * @return
      */
-    List<CompoundTranscriptomics> selectByCompositeKeys(List<String> keys);
+    List<CompoundTranscriptomics> selectByCompositeKeys(List<CompoundTranscriptomics> keys);
 
     /**
      * 批量插入

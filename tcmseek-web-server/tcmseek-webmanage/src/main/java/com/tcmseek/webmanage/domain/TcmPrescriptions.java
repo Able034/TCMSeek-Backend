@@ -37,27 +37,27 @@ public class TcmPrescriptions extends BaseEntity
     private String source;
 
     /** 主治（中文） */
-    @Excel(name = "主治", readConverterExp = "中=文")
+    @Excel(name = "主治（中文）")
     private String indicationsZh;
 
     /** 主治（英文） */
-    @Excel(name = "主治", readConverterExp = "英=文")
+    @Excel(name = "主治（英文）")
     private String indicationsEn;
 
     /** 功效（英文） */
-    @Excel(name = "功效", readConverterExp = "英=文")
+    @Excel(name = "功效（英文）")
     private String effects;
 
     /** 功效（中文） */
-    @Excel(name = "功效", readConverterExp = "中=文")
+    @Excel(name = "功效（中文）")
     private String effectsZh;
 
     /** $column.columnComment */
-    @Excel(name = "${comment}", readConverterExp = "$column.readConverterExp()")
+    @Excel(name = "创建时间")
     private Date createdAt;
 
     /** $column.columnComment */
-    @Excel(name = "${comment}", readConverterExp = "$column.readConverterExp()")
+    @Excel(name = "更新时间")
     private Date updatedAt;
 
     public void setId(Long id) 

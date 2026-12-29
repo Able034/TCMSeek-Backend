@@ -61,12 +61,12 @@ public interface CompoundTargetRelMapper
     public int deleteCompoundTargetRelByIds(Long[] ids);
 
     /**
-     * 按 inchikey+tcm_tar_id 组合键查询已存在的记录
+     * 按 inchikey+tcm_tar_id+source 组合键查询已存在的记录
      *
-     * @param keys 组合键列表（inchikey_tcmTarId）
+     * @param keys 含来源的待查记录
      * @return 已存在的记录
      */
-    List<CompoundTargetRel> selectByCompositeKeys(@Param("keys") List<String> keys);
+    List<CompoundTargetRel> selectByCompositeKeys(@Param("keys") List<CompoundTargetRel> keys);
 
     /**
      * 批量新增化合物-靶标关联

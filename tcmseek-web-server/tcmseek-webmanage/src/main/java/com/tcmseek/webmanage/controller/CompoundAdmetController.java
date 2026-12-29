@@ -20,9 +20,7 @@ import com.tcmseek.webmanage.domain.CompoundAdmet;
 import com.tcmseek.webmanage.service.ICompoundAdmetService;
 import com.tcmseek.common.utils.poi.ExcelUtil;
 import com.tcmseek.common.core.page.TableDataInfo;
-import org.springframework.web.multipart.MultipartFile;
 
-import static com.tcmseek.common.constant.Constants.Admin_Email;
 
 /**
  * 化合物ADMET预测结果Controller
@@ -49,23 +47,6 @@ public class CompoundAdmetController extends BaseController
         return getDataTable(list);
     }
 
-
-    /**
-     *excel导入化合物ADMET
-     */
-    @PreAuthorize("@ss.hasPermi('webmanage:admetwebmanage:excelinput')")
-    @Log(title = "化合物ADMET预测结果", businessType = BusinessType.INSERT)
-    @PostMapping("/excelinput")
-    public AjaxResult excelinput(MultipartFile file){
-        try{
-            compoundAdmetService.excelinput(file);
-        }catch (Exception e){
-            logger.error("服务端excel上传报错：{}", e);
-            return error("上传excel错误，请联系管理员" + Admin_Email);
-        }
-
-        return success();
-    }
 
     /**
      * 导出化合物ADMET预测结果列表

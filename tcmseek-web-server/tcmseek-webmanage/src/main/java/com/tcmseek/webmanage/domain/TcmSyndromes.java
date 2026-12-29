@@ -25,11 +25,11 @@ public class TcmSyndromes extends BaseEntity
     private String tcmSyndromeId;
 
     /** 证候名称（中文） */
-    @Excel(name = "证候名称", readConverterExp = "中=文")
+    @Excel(name = "证候名称（中文）")
     private String syndromeNameZh;
 
     /** 证候名称（英文） */
-    @Excel(name = "证候名称", readConverterExp = "英=文")
+    @Excel(name = "证候名称（英文）")
     private String syndromeEnglish;
 
     /** 拼音 */
@@ -37,19 +37,19 @@ public class TcmSyndromes extends BaseEntity
     private String syndromePinyin;
 
     /** 证候定义（中文） */
-    @Excel(name = "证候定义", readConverterExp = "中=文")
+    @Excel(name = "证候定义（中文）")
     private String syndromeDefinitionZh;
 
     /** 证候描述（英文） */
-    @Excel(name = "证候描述", readConverterExp = "英=文")
+    @Excel(name = "证候描述（英文）")
     private String syndromeDescriptionEn;
 
     /** 分类（中文） */
-    @Excel(name = "分类", readConverterExp = "中=文")
+    @Excel(name = "分类（中文）")
     private String categoryZh;
 
     /** 分类（英文） */
-    @Excel(name = "分类", readConverterExp = "英=文")
+    @Excel(name = "分类（英文）")
     private String categoryEn;
 
     /** 数据来源 */

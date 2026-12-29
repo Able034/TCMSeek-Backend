@@ -53,9 +53,15 @@ class CompoundTargetRelServiceImplTest {
         CompoundTargetRel duplicate = new CompoundTargetRel();
         duplicate.setInchikey("AAA");
         duplicate.setTcmTarId("T1");
+        duplicate.setSource("S1");
+        CompoundTargetRel anotherSource = new CompoundTargetRel();
+        anotherSource.setInchikey("AAA");
+        anotherSource.setTcmTarId("T1");
+        anotherSource.setSource("S2");
         excelData.add(first);
         excelData.add(second);
         excelData.add(duplicate);
+        excelData.add(anotherSource);
 
         byte[] excelBytes = buildExcelBytes(excelData);
         MultipartFile file = new MockMultipartFile(
@@ -69,6 +75,7 @@ class CompoundTargetRelServiceImplTest {
         existed.setId(99L);
         existed.setInchikey("BBB");
         existed.setTcmTarId("T2");
+        existed.setSource("S2");
         Date created = new Date(0L);
         existed.setCreatedAt(created);
         when(compoundTargetRelMapper.selectByCompositeKeys(anyList())).thenReturn(Collections.singletonList(existed));
@@ -78,7 +85,9 @@ class CompoundTargetRelServiceImplTest {
         ArgumentCaptor<List<CompoundTargetRel>> insertCaptor = ArgumentCaptor.forClass(List.class);
         verify(compoundTargetRelMapper).batchInsertCompoundTargetRel(insertCaptor.capture());
         List<CompoundTargetRel> inserted = insertCaptor.getValue();
-        Assertions.assertEquals(1, inserted.size());
+        Assertions.assertEquals(2, inserted.size());
+        Assertions.assertEquals("S1", inserted.get(0).getSource());
+        Assertions.assertEquals("S2", inserted.get(1).getSource());
         Assertions.assertEquals("AAA", inserted.get(0).getInchikey());
         Assertions.assertEquals("T1", inserted.get(0).getTcmTarId());
 

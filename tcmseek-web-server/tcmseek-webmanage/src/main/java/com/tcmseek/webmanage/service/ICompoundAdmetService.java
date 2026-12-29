@@ -3,6 +3,7 @@ package com.tcmseek.webmanage.service;
 import java.util.List;
 import com.tcmseek.webmanage.domain.CompoundAdmet;
 import org.springframework.web.multipart.MultipartFile;
+import com.tcmseek.common.utils.poi.ExcelImportTemplate.ImportResult;
 
 /**
  * 化合物ADMET预测结果Service接口
@@ -64,5 +65,5 @@ public interface ICompoundAdmetService
      * excel 导入数据
      * @param file
      */
-    void excelinput(MultipartFile file);
+    ImportResult excelinput(MultipartFile file);
 }

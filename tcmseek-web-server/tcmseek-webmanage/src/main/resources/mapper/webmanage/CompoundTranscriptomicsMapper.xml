@@ -35,10 +35,11 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 
     <select id="selectByCompositeKeys" parameterType="java.util.List" resultMap="CompoundTranscriptomicsResult">
         <include refid="selectCompoundTranscriptomicsVo"/>
-        where concat(inchikey,'|',ifnull(gene_entrez_id,'')) in
-        <foreach collection="list" item="key" open="(" separator="," close=")">
-            #{key}
+        where
+        <foreach collection="list" item="row" separator=" or ">
+            (inchikey = #{row.inchikey} and gene_entrez_id &lt;=&gt; #{row.geneEntrezId})
         </foreach>
+        for update
     </select>
 
     <insert id="insertCompoundTranscriptomics" parameterType="CompoundTranscriptomics" useGeneratedKeys="true" keyProperty="id">

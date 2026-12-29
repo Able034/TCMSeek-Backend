@@ -18,7 +18,7 @@ public class WmSymptoms extends BaseEntity
     private static final long serialVersionUID = 1L;
 
     /** $column.columnComment */
-    @Excel(name = "${comment}", readConverterExp = "$column.readConverterExp()")
+    @Excel(name = "序号")
     private Long id;
 
     /** 西医症状ID */

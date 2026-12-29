@@ -2,14 +2,15 @@ package com.tcmseek.common.utils.poi;
 
 import com.tcmseek.common.exception.ServiceException;
 import com.tcmseek.common.utils.StringUtils;
+import org.springframework.beans.DirectFieldAccessor;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.beans.PropertyDescriptor;
-import java.lang.reflect.Method;
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
@@ -86,6 +87,17 @@ public class ExcelImportTemplate {
                                                Consumer<List<T>> batchInsert,
                                                Consumer<List<T>> batchUpdate) {
 
+        Objects.requireNonNull(findExists, "findExists must not be null");
+        return importExcelByRows(file, excelEntity, notNullFields, queryFields,
+                rows -> findExists.apply(rows.stream().map(row -> String.join("|", keyParts(row, queryFields)))
+                        .collect(Collectors.toList())), batchInsert, batchUpdate);
+    }
+
+    /** 复合键查库直接传行，不拼接 SQL 字符串，保留空值、数字类型及来源中的分隔符。 */
+    public static <T> ImportResult importExcelByRows(MultipartFile file, Class<T> excelEntity,
+                                                     List<String> notNullFields, List<String> queryFields,
+                                                     Function<List<T>, List<T>> findExists,
+                                                     Consumer<List<T>> batchInsert, Consumer<List<T>> batchUpdate) {
         Objects.requireNonNull(excelEntity, "excelEntity must not be null");
         Objects.requireNonNull(notNullFields, "notNullFields must not be null");
         Objects.requireNonNull(queryFields, "queryFields must not be null");
@@ -100,7 +112,7 @@ public class ExcelImportTemplate {
 
         String fileName = file.getOriginalFilename();
         if (StringUtils.isNotEmpty(fileName)) {
-            String lowerName = fileName.toLowerCase();
+            String lowerName = fileName.toLowerCase(Locale.ROOT);
             if (!lowerName.endsWith(".xlsx") && !lowerName.endsWith(".xls")) {
                 throw new ServiceException("仅支持xls 或xlsx 文件");
             }
@@ -108,11 +120,12 @@ public class ExcelImportTemplate {
 
         // 解析 Excel
         List<T> importedList;
-        try {
-            ExcelUtil<T> util = new ExcelUtil<>(excelEntity);
-            importedList = util.importEasyExcel(file.getInputStream());
+        try (InputStream input = file.getInputStream()) {
+            importedList = new ExcelRowReader<>(excelEntity, notNullFields).read(input);
+        } catch (ServiceException e) {
+            throw e;
         } catch (Exception e) {
-            throw new ServiceException("解析 Excel 失败：" + e.getMessage()+e);
+            throw new ServiceException("解析 Excel 失败，请检查文件格式及导入模板");
         }
 
         if (importedList == null || importedList.isEmpty()) {
@@ -120,7 +133,7 @@ public class ExcelImportTemplate {
         }
 
         // Excel 内部去重、必填校验
-        Map<String, T> excelUniqueMap = new LinkedHashMap<>();
+        Map<List<String>, T> excelUniqueMap = new LinkedHashMap<>();
         int duplicateInExcel = 0;
         int missingRequired = 0;
 
@@ -129,8 +142,8 @@ public class ExcelImportTemplate {
                 missingRequired++;
                 continue;
             }
-            String key = buildKey(item, queryFields, "|");
-            if (StringUtils.isEmpty(key)) {
+            List<String> key = normalizedKey(item, queryFields);
+            if (key.stream().allMatch(String::isEmpty)) {
                 missingRequired++;
                 continue;
             }
@@ -147,29 +160,29 @@ public class ExcelImportTemplate {
 
         // 批量查库
         Date now = new Date();
-        List<String> allData = new ArrayList<>(excelUniqueMap.keySet());
+        List<T> allData = new ArrayList<>(excelUniqueMap.values());
         List<T> exists = new ArrayList<>();
         for (int i = 0; i < allData.size(); i += QUERY_BATCH_SIZE) {
             int end = Math.min(i + QUERY_BATCH_SIZE, allData.size());
-            List<String> part = allData.subList(i, end);
+            List<T> part = allData.subList(i, end);
             List<T> existPart = findExists.apply(part);
             if (existPart != null && !existPart.isEmpty()) {
                 exists.addAll(existPart);
             }
         }
 
-        Map<String, T> existsMap = new LinkedHashMap<>();
+        Map<List<String>, T> existsMap = new LinkedHashMap<>();
         for (T t : exists) {
-            String key = buildKey(t, queryFields, "|");
-            if (StringUtils.isNotEmpty(key) && !existsMap.containsKey(key)) {
-                existsMap.put(key, t);
+            List<String> key = normalizedKey(t, queryFields);
+            if (existsMap.putIfAbsent(key, t) != null) {
+                throw new ServiceException("数据库中存在重复的业务键，请先核对后再导入");
             }
         }
 
         List<T> insertList = new ArrayList<>();
         List<T> updateList = new ArrayList<>();
-        for (Map.Entry<String, T> entry : excelUniqueMap.entrySet()) {
-            String key = entry.getKey();
+        for (Map.Entry<List<String>, T> entry : excelUniqueMap.entrySet()) {
+            List<String> key = entry.getKey();
             T item = entry.getValue();
             if (existsMap.containsKey(key)) {
                 T existed = existsMap.get(key);
@@ -213,56 +226,26 @@ public class ExcelImportTemplate {
         );
     }
 
-    /**
-     * 获取字段值
-     */
     private static Object getFieldValue(Object bean, String field) {
-        try {
-            PropertyDescriptor pd = new PropertyDescriptor(field, bean.getClass());
-            Method getter = pd.getReadMethod();
-            return getter.invoke(bean);
-        } catch (Exception e) {
-            throw new RuntimeException("读取字段失败: " + field, e);
-        }
+        return new DirectFieldAccessor(bean).getPropertyValue(field);
     }
 
-    /**
-     * 设置字段值（忽略不存在的 setter）
-     */
     private static void setFieldValue(Object bean, String field, Object value) {
-        try {
-            PropertyDescriptor pd = new PropertyDescriptor(field, bean.getClass());
-            Method setter = pd.getWriteMethod();
-            if (setter != null) {
-                setter.invoke(bean, value);
-            }
-        } catch (Exception ignored) {
-            // 如果没有对应 setter，忽略
-        }
+        new DirectFieldAccessor(bean).setPropertyValue(field, value);
     }
 
-    /**
-     * 判断对象对应字段属性是否非空
-     */
     private static boolean hasAllRequired(Object bean, List<String> fields) {
-        for (String f : fields) {
-            Object v = getFieldValue(bean, f);
-            if (v == null || StringUtils.isEmpty(v.toString().trim())) {
-                return false;
-            }
-        }
-        return true;
+        return keyParts(bean, fields).stream().noneMatch(String::isEmpty);
     }
 
-    /**
-     * 构建对象唯一标识
-     */
-    private static String buildKey(Object bean, List<String> fields, String delimiter) {
-        return fields.stream()
-                .map(f -> {
-                    Object v = getFieldValue(bean, f);
-                    return v == null ? "" : v.toString().trim();
-                })
-                .collect(Collectors.joining(delimiter));
+    private static List<String> keyParts(Object bean, List<String> fields) {
+        DirectFieldAccessor accessor = new DirectFieldAccessor(bean);
+        return fields.stream().map(f -> Objects.toString(accessor.getPropertyValue(f), "").trim())
+                .collect(Collectors.toList());
+    }
+
+    // 业务表采用 utf8mb4_unicode_ci；保留原值写库，匹配时忽略大小写。
+    private static List<String> normalizedKey(Object bean, List<String> fields) {
+        return keyParts(bean, fields).stream().map(v -> v.toLowerCase(Locale.ROOT)).collect(Collectors.toList());
     }
 }

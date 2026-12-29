@@ -31,11 +31,11 @@ public class HerbTranscriptomics extends BaseEntity
 
     /** Log2倍数变化平均值 */
     @Excel(name = "Log2倍数变化平均值")
-    private Long log2FcAvg;
+    private Double log2FcAvg;
 
     /** P值 */
     @Excel(name = "P值")
-    private Long pValue;
+    private Double pValue;
 
     /** 方向 (up/down) */
     @Excel(name = "方向 (up/down)")
@@ -80,22 +80,22 @@ public class HerbTranscriptomics extends BaseEntity
         return geneName;
     }
 
-    public void setLog2FcAvg(Long log2FcAvg) 
+    public void setLog2FcAvg(Double log2FcAvg)
     {
         this.log2FcAvg = log2FcAvg;
     }
 
-    public Long getLog2FcAvg() 
+    public Double getLog2FcAvg()
     {
         return log2FcAvg;
     }
 
-    public void setpValue(Long pValue) 
+    public void setpValue(Double pValue)
     {
         this.pValue = pValue;
     }
 
-    public Long getpValue() 
+    public Double getpValue()
     {
         return pValue;
     }
