@@ -131,3 +131,5 @@ __pycache__/
 
 /deploy/production/*.env
 /deploy/production/backups/
+/db_schema/mysql_webmanage_import_permissions.sql
+/deploy/production/webmanage-excel-import.md

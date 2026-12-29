@@ -24,7 +24,7 @@ TCMSeek Backend is a service-oriented backend system for a Traditional Chinese M
 
 ## Demo
 
-Demo link: [http://120.79.220.11/#/](http://120.79.220.11/#/)
+Demo link: [https://tcmseek.ai-tcm.cn/#/](http://120.79.220.11/#/)
 
 The project is designed around three peer services:
 
